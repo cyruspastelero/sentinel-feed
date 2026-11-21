@@ -10,7 +10,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6)](https://www.typescriptlang.org)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000)](https://nextjs.org)
 [![Live Demo](https://img.shields.io/badge/Live-sentinel--feed.pastelero.ph-34d399)](https://sentinel-feed.pastelero.ph)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FCyvid7-Darus10%2Fsentinel-feed)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcyruspastelero%2Fsentinel-feed)
 
 <br />
 
@@ -140,7 +140,7 @@ A match makes the dot pulse red on the radar and trips the `CRITICAL ALERTS DETE
 You need Node 20 or newer and a Vercel account. The Hobby plan is enough.
 
 ```bash
-git clone https://github.com/Cyvid7-Darus10/sentinel-feed.git
+git clone https://github.com/cyruspastelero/sentinel-feed.git
 cd sentinel-feed
 npm install
 cp .env.example .env.local

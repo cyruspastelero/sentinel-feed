@@ -71,7 +71,7 @@ export default function TermsPage() {
       <Section title="Intellectual Property">
         <p>
           The Sentinel Feed source code is licensed under{' '}
-          <a href="https://github.com/Cyvid7-Darus10/sentinel-feed/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="text-success hover:underline">
+          <a href="https://github.com/cyruspastelero/sentinel-feed/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="text-success hover:underline">
             Apache License 2.0
           </a>.
           The Sentinel Bar macOS application is proprietary software.
@@ -108,7 +108,7 @@ export default function TermsPage() {
       <Section title="Contact">
         <p>
           Questions about these terms? Open an issue on{' '}
-          <a href="https://github.com/Cyvid7-Darus10/sentinel-feed" target="_blank" rel="noopener noreferrer" className="text-success hover:underline">
+          <a href="https://github.com/cyruspastelero/sentinel-feed" target="_blank" rel="noopener noreferrer" className="text-success hover:underline">
             GitHub
           </a>.
         </p>

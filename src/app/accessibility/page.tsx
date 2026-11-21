@@ -59,7 +59,7 @@ export default function AccessibilityPage() {
           If you encounter accessibility barriers or have suggestions for improvement, please
           open an issue on{' '}
           <a
-            href="https://github.com/Cyvid7-Darus10/sentinel-feed/issues"
+            href="https://github.com/cyruspastelero/sentinel-feed/issues"
             target="_blank"
             rel="noopener noreferrer"
             className="text-success hover:underline"

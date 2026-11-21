@@ -92,7 +92,7 @@ export default function PrivacyPage() {
       <Section title="Contact">
         <p>
           Questions about this policy? Open an issue on{' '}
-          <a href="https://github.com/Cyvid7-Darus10/sentinel-feed" target="_blank" rel="noopener noreferrer" className="text-success hover:underline">
+          <a href="https://github.com/cyruspastelero/sentinel-feed" target="_blank" rel="noopener noreferrer" className="text-success hover:underline">
             GitHub
           </a>.
         </p>

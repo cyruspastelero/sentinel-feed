@@ -1,6 +1,6 @@
 # Design notes
 
-The look borrows from Palantir Gotham by way of [Claude Mission Control](https://github.com/Cyvid7-Darus10/claude-mission-control): near-black backgrounds, neutral grays with no blue tint, monospace everywhere, and nothing rounded. It reads as an instrument panel rather than a news site, which is the point. The stories are ranked signal, not articles.
+The look borrows from Palantir Gotham by way of [Claude Mission Control](https://github.com/cyruspastelero/claude-mission-control): near-black backgrounds, neutral grays with no blue tint, monospace everywhere, and nothing rounded. It reads as an instrument panel rather than a news site, which is the point. The stories are ranked signal, not articles.
 
 Everything here lives in `src/app/globals.css`. Tailwind 4 has no config file, so the tokens are CSS custom properties re-exported through `@theme inline`, which is what makes `bg-bg-panel` and `text-text-muted` work as utilities.
 
