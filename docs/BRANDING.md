@@ -70,8 +70,9 @@ Each source gets its own badge color, mostly its real brand color where one exis
 | Unit 42 | `.badge-u42` | `#facc15` on black |
 | Group-IB | `.badge-gib` | `#e2e8f0` on black |
 | CrowdStrike | `.badge-cs` | `#ff2b2b` on black |
+| CISA KEV | `.badge-kev` | `#a3e635` on black |
 
-The four threat research badges do not all follow brand color. Palo Alto orange would sit on top of Hacker News and Group-IB blue on top of InfoQ, so those were picked to stay apart from the badges already in the row. CrowdStrike keeps its red, brighter than the Lobsters maroon and with black text so the two do not read alike.
+The four threat research badges do not all follow brand color. Palo Alto orange would sit on top of Hacker News and Group-IB blue on top of InfoQ, so those were picked to stay apart from the badges already in the row. CrowdStrike keeps its red, brighter than the Lobsters maroon and with black text so the two do not read alike. CISA's navy would disappear next to InfoQ and Dev.to, so KEV is lime.
 
 Adding a source means adding a rule here as well as a `SourceConfig` entry. There is no fallback badge color beyond a plain `bg-info`.
 

@@ -45,6 +45,10 @@ vi.mock('../crowdstrike', () => ({
   fetchCrowdStrike: vi.fn(),
 }));
 
+vi.mock('../cisa-kev', () => ({
+  fetchCisaKev: vi.fn(),
+}));
+
 import {
   fetchAllSources,
   buildExistingUrlSet,
@@ -61,6 +65,7 @@ import { fetchMandiant } from '../mandiant';
 import { fetchUnit42 } from '../unit42';
 import { fetchGroupIb } from '../group-ib';
 import { fetchCrowdStrike } from '../crowdstrike';
+import { fetchCisaKev } from '../cisa-kev';
 
 const mockFetchHN = vi.mocked(fetchHackerNews);
 const mockFetchGH = vi.mocked(fetchGithubTrending);
@@ -73,6 +78,7 @@ const mockFetchMN = vi.mocked(fetchMandiant);
 const mockFetchU42 = vi.mocked(fetchUnit42);
 const mockFetchGIB = vi.mocked(fetchGroupIb);
 const mockFetchCS = vi.mocked(fetchCrowdStrike);
+const mockFetchKEV = vi.mocked(fetchCisaKev);
 
 function makeStory(overrides: Partial<Story>): Story {
   return {
@@ -141,9 +147,12 @@ describe('fetchAllSources', () => {
     mockFetchCS.mockResolvedValueOnce([
       makeStory({ id: 'crowdstrike-1', source: 'crowdstrike', url: 'https://example.com/crowdstrike' }),
     ]);
+    mockFetchKEV.mockResolvedValueOnce([
+      makeStory({ id: 'cisa-kev-1', source: 'cisa-kev', url: 'https://example.com/cisa-kev' }),
+    ]);
 
     const results = await fetchAllSources(new Set());
-    expect(results).toHaveLength(11);
+    expect(results).toHaveLength(12);
     expect(results[0].source).toBe('hackernews');
     expect(results[1].source).toBe('github-trending');
     expect(results[2].source).toBe('lobsters');
@@ -155,6 +164,7 @@ describe('fetchAllSources', () => {
     expect(results[8].source).toBe('unit42');
     expect(results[9].source).toBe('group-ib');
     expect(results[10].source).toBe('crowdstrike');
+    expect(results[11].source).toBe('cisa-kev');
   });
 
   it('deduplicates against existing URLs', async () => {
@@ -172,6 +182,7 @@ describe('fetchAllSources', () => {
     mockFetchU42.mockResolvedValueOnce([]);
     mockFetchGIB.mockResolvedValueOnce([]);
     mockFetchCS.mockResolvedValueOnce([]);
+    mockFetchKEV.mockResolvedValueOnce([]);
 
     const existing = new Set(['example.com/existing']);
     const results = await fetchAllSources(existing);
@@ -209,6 +220,7 @@ describe('fetchAllSources', () => {
     mockFetchU42.mockResolvedValueOnce([]);
     mockFetchGIB.mockResolvedValueOnce([]);
     mockFetchCS.mockResolvedValueOnce([]);
+    mockFetchKEV.mockResolvedValueOnce([]);
 
     const results = await fetchAllSources(new Set());
 
@@ -236,7 +248,7 @@ describe('fetchAllSources', () => {
 
     const results = await fetchAllSources(new Set());
 
-    expect(results).toHaveLength(11);
+    expect(results).toHaveLength(12);
     expect(results[0].error).toBe('HN error');
     expect(results[1].error).toBe('GH error');
     expect(results[2].error).toBe('LO error');
@@ -262,6 +274,7 @@ describe('fetchAllSources', () => {
     mockFetchU42.mockResolvedValueOnce([]);
     mockFetchGIB.mockResolvedValueOnce([]);
     mockFetchCS.mockResolvedValueOnce([]);
+    mockFetchKEV.mockResolvedValueOnce([]);
 
     const results = await fetchAllSources(new Set());
     expect(results[0].error).toBe('Unknown error');
@@ -283,6 +296,7 @@ describe('fetchAllSources', () => {
     mockFetchU42.mockResolvedValueOnce([]);
     mockFetchGIB.mockResolvedValueOnce([]);
     mockFetchCS.mockResolvedValueOnce([]);
+    mockFetchKEV.mockResolvedValueOnce([]);
 
     const results = await fetchAllSources(new Set());
 

@@ -17,7 +17,7 @@ Vercel Cron ──*/15 * * * *──> GET /api/fetch ──┐
                             client polls /api/stories + /api/sources every 60s
 ```
 
-The eleven upstream sources are all public and unauthenticated: Hacker News (Firebase REST), GitHub Trending (HTML, parsed with cheerio), Lobsters (JSON), Dev.to (Forem REST), daily.dev (GraphQL), and six RSS feeds: Techmeme, InfoQ, Google Mandiant, Unit 42, Group-IB, and CrowdStrike.
+The twelve upstream sources are all public and unauthenticated: Hacker News (Firebase REST), GitHub Trending (HTML, parsed with cheerio), Lobsters (JSON), Dev.to (Forem REST), daily.dev (GraphQL), the CISA Known Exploited Vulnerabilities catalog (JSON), and six RSS feeds: Techmeme, InfoQ, Google Mandiant, Unit 42, Group-IB, and CrowdStrike.
 
 ## The fetch cycle
 
@@ -25,7 +25,7 @@ The eleven upstream sources are all public and unauthenticated: Hacker News (Fir
 
 1. `verifyCronAuth` checks the `Authorization: Bearer $CRON_SECRET` header and returns a 401 response object if it does not match. Everything below is skipped on failure.
 2. Read today's blob and the six days before it, and build a `Set` of normalized URLs from all of them. The earlier days are there because feeds keep listing old posts: without them the first run after 00:00 UTC re-ingests every story still on a front page, and a slow blog's posts come back every other day. Today's read is strict. Only a blob that does not exist yet counts as empty; any other failure aborts the run before anything is written.
-3. `fetchAllSources` runs all eleven fetchers concurrently under `Promise.allSettled`. Each fetcher is also individually wrapped in try/catch, so a thrown error becomes `{ source, stories: [], error: message }` instead of taking down the cycle. Every fetcher passes `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` to `fetch`, currently 10 seconds.
+3. `fetchAllSources` runs all twelve fetchers concurrently under `Promise.allSettled`. Response bodies are capped at 10 MB (`fetchCapped`). Each fetcher is also individually wrapped in try/catch, so a thrown error becomes `{ source, stories: [], error: message }` instead of taking down the cycle. Every fetcher passes `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` to `fetch`, currently 10 seconds.
 4. Each fetcher's results are filtered against the existing URL set and the 7-day retention window (blogs keep months-old posts in their feeds), then `dedupeStoriesByUrl` collapses the combined list. Both dedup passes are needed: the first catches a story already stored from an earlier cycle, the second catches the same link arriving from HN and Lobsters in the same run.
 5. `enrichStories` splits everything into concurrent batches of 25 and asks Claude Haiku (called directly at Anthropic with `ANTHROPIC_API_KEY`) for a relevance boolean, a one-line summary, a topic, and an importance weight per story. The batch size bounds prompt length, not total spend; every story gets analyzed. Each call is aborted after `ENRICHMENT_TIMEOUT_MS`, so a slow model costs summaries rather than the whole run. Up to `ENRICHMENT_RETRY_LIMIT` stored stories that an earlier failed batch left without a topic ride along in the same call, so an outage heals over the next few cycles.
 6. Everything is appended to today's blob, including stories marked `relevant: false`. The public reads (`readStoriesForDays`) hide those. They are kept so the next cycle's dedup recognizes them; dropping them meant fetching and paying to analyze the same rejected story every 15 minutes for as long as it sat on a front page.
@@ -78,7 +78,8 @@ Writes use `addRandomSuffix: false` and `allowOverwrite: true` so the path stays
 type SourceId =
   | 'hackernews' | 'github-trending' | 'lobsters'
   | 'devto' | 'dailydev' | 'techmeme' | 'infoq'
-  | 'mandiant' | 'unit42' | 'group-ib' | 'crowdstrike';
+  | 'mandiant' | 'unit42' | 'group-ib' | 'crowdstrike'
+  | 'cisa-kev';
 
 interface Story {
   readonly id: string;              // 'hn-12345', 'lo-abc123'

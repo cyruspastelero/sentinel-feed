@@ -85,7 +85,7 @@ describe('categorizeTopic', () => {
     expect(categorizeTopic(makeStory({ title: 'My weekend project recap' }))).toBe('general');
   });
 
-  it.each(['mandiant', 'unit42', 'group-ib', 'crowdstrike'] as const)(
+  it.each(['mandiant', 'unit42', 'group-ib', 'crowdstrike', 'cisa-kev'] as const)(
     'falls back to security, not general, for an unmatched %s story',
     (source) => {
       expect(

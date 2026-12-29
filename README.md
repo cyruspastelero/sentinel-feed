@@ -4,7 +4,7 @@
 
 <h1>Sentinel Feed</h1>
 
-<p>Eleven developer and security news sources on one screen, refreshed every 15 minutes.</p>
+<p>Twelve developer and security news sources on one screen, refreshed every 15 minutes.</p>
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6)](https://www.typescriptlang.org)
@@ -22,7 +22,7 @@
 
 ## What it does
 
-Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, plus the threat research blogs from Google Mandiant, Unit 42, Group-IB, and CrowdStrike. Checking all eleven every morning means eleven tabs and a lot of the same links twice. Sentinel Feed pulls them on a 15-minute cron, drops duplicate URLs, sorts each story into a topic, ranks them against each other, and puts the result behind one dashboard.
+Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, plus the threat research blogs from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, and finally CISA's list of vulnerabilities being exploited right now. Checking all twelve every morning means twelve tabs and a lot of the same links twice. Sentinel Feed pulls them on a 15-minute cron, drops duplicate URLs, sorts each story into a topic, ranks them against each other, and puts the result behind one dashboard.
 
 There are three ways to read it:
 
@@ -87,6 +87,7 @@ Radar labels scale down, map sectors stack, and the filter bars scroll sideways.
 | Unit 42 | Latest 10 threat research posts, RSS | n/a | None |
 | Group-IB | Latest 10 blog posts, RSS | n/a | None |
 | CrowdStrike | Latest 10 blog posts, RSS | n/a | None |
+| CISA KEV | Newest known exploited vulnerabilities, JSON | n/a | None |
 
 None of these need an API key. They are fetched in parallel through `Promise.allSettled`, and each fetcher catches its own errors, so a source going down costs you that source and nothing else. The failure shows up as an `error` status on `/api/sources`.
 
@@ -226,6 +227,8 @@ sentinel-feed/
 │       │   ├── unit42.ts           # RSS
 │       │   ├── group-ib.ts         # RSS
 │       │   ├── crowdstrike.ts      # RSS
+│       │   ├── cisa-kev.ts         # JSON catalog
+│       │   ├── fetch-capped.ts     # fetch with a response size limit
 │       │   ├── rss.ts              # Shared RSS/Atom parser
 │       │   └── create-story.ts     # Story builder with defaults
 │       ├── ai.ts                   # Concurrent batched enrichment: relevance, summary, topic, importance
@@ -254,7 +257,7 @@ sentinel-feed/
 
 A source is one file that returns `Story[]`. Most of them are under 60 lines, and `lobsters.ts` is the shortest one to copy.
 
-1. Write `src/lib/fetchers/your-source.ts`, exporting an async function that returns `Promise<Story[]>`. Build rows with `createStory`, and pass `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` to `fetch` so a hanging source cannot stall the cycle.
+1. Write `src/lib/fetchers/your-source.ts`, exporting an async function that returns `Promise<Story[]>`. Build rows with `createStory`, and call `fetchCapped` with `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` so a hanging source cannot stall the cycle.
 2. Add the ID to the `SourceId` union in `src/lib/types.ts`.
 3. Register the fetcher in the `fetchers` array in `src/lib/fetchers/index.ts`.
 4. Add a `SourceConfig` entry in `src/lib/sources.ts` with the display name, badge text, badge class, and score unit. That one entry feeds the filter buttons, the health panel, and `/api/stories?source=`.

@@ -18,7 +18,7 @@ export const TOPICS: readonly Topic[] = [
 
 const TOPIC_ID_SET = new Set(TOPICS.map((t) => t.id));
 
-// Vendor threat-research blogs. Their titles are often just a campaign or actor
+// Security-only sources. Blog titles are often just a campaign or actor
 // name ("Patchwork Exposed"), which no keyword catches, so with AI off they
 // would land in general.
 const SECURITY_SOURCE_IDS: ReadonlySet<SourceId> = new Set<SourceId>([
@@ -26,6 +26,7 @@ const SECURITY_SOURCE_IDS: ReadonlySet<SourceId> = new Set<SourceId>([
   'unit42',
   'group-ib',
   'crowdstrike',
+  'cisa-kev',
 ]);
 
 export function categorizeTopic(story: Story): string {

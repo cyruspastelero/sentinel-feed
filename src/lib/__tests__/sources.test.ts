@@ -22,8 +22,8 @@ describe('VALID_SOURCE_SET', () => {
     expect(VALID_SOURCE_SET.has('crowdstrike')).toBe(true);
   });
 
-  it('has eleven sources', () => {
-    expect(VALID_SOURCE_SET.size).toBe(11);
+  it('has twelve sources', () => {
+    expect(VALID_SOURCE_SET.size).toBe(12);
   });
 
   it('rejects unknown source IDs', () => {
@@ -47,7 +47,7 @@ describe('SOURCE_FILTER_OPTIONS', () => {
 
   it('lists every source once after ALL, with a badge of at most three characters', () => {
     const labels = SOURCE_FILTER_OPTIONS.slice(1).map((o) => o.label);
-    expect(labels).toEqual(['HN', 'GH', 'LO', 'DEV', 'DD', 'TM', 'IQ', 'MN', 'U42', 'GIB', 'CS']);
+    expect(labels).toEqual(['HN', 'GH', 'LO', 'DEV', 'DD', 'TM', 'IQ', 'MN', 'U42', 'GIB', 'CS', 'KEV']);
     expect(labels.every((label) => label.length <= 3)).toBe(true);
   });
 });
@@ -83,6 +83,7 @@ describe('threat-intelligence source configs', () => {
     ['unit42', 'Unit 42', 'U42', 'badge-u42'],
     ['group-ib', 'Group-IB', 'GIB', 'badge-gib'],
     ['crowdstrike', 'CrowdStrike', 'CS', 'badge-cs'],
+    ['cisa-kev', 'CISA KEV', 'KEV', 'badge-kev'],
   ])('%s has its own name, badge and class', (id, name, badge, badgeClass) => {
     const config = getSourceConfig(id);
     expect(config.name).toBe(name);

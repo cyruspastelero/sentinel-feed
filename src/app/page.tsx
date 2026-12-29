@@ -13,7 +13,7 @@ function JsonLd() {
     name: 'Sentinel Feed',
     url: siteUrl,
     description:
-      'Eleven developer and security news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, deduplicated and sorted by topic every 15 minutes.',
+      'Twelve developer and security news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, CrowdStrike, and CISA, deduplicated and sorted by topic every 15 minutes.',
     applicationCategory: 'NewsApplication',
     operatingSystem: 'Any',
     offers: {

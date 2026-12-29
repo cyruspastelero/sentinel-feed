@@ -127,7 +127,7 @@ async function batchAnalyze(
   dev (languages, frameworks, libraries, frontend/backend),
   tools (DevOps, CI/CD, cloud, containers, infrastructure),
   general (anything else).
-- importance: integer 0-100, an editorial weight independent of the source's popularity. Anchor points: ~90 = major release or actively exploited CVE; ~50 = solid technical deep-dive; ~15 = listicle, repost, or routine patch notes. "source" says where the story came from; use it as context, not as a score. Security vendor blogs (Google Mandiant, Unit 42, Group-IB, CrowdStrike) mix original research with marketing: threat actor, campaign, malware, and exploited-vulnerability analysis rates 60-90; product announcements, webinars, awards, and predictions pieces rate ~10.
+- importance: integer 0-100, an editorial weight independent of the source's popularity. Anchor points: ~90 = major release or actively exploited CVE; ~50 = solid technical deep-dive; ~15 = listicle, repost, or routine patch notes. "source" says where the story came from; use it as context, not as a score. Security vendor blogs (Google Mandiant, Unit 42, Group-IB, CrowdStrike) mix original research with marketing: threat actor, campaign, malware, and exploited-vulnerability analysis rates 60-90; product announcements, webinars, awards, and predictions pieces rate ~10. CISA KEV entries are vulnerabilities confirmed as exploited in the wild: always relevant, topic security, importance 70-95 by how widely the product is used.
 
 Return exactly one result per story, in the same order as the input.`,
     prompt: `Analyze these ${stories.length} stories:\n${numbered}`,

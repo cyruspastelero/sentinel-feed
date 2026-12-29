@@ -9,7 +9,8 @@ export type SourceId =
   | 'mandiant'
   | 'unit42'
   | 'group-ib'
-  | 'crowdstrike';
+  | 'crowdstrike'
+  | 'cisa-kev';
 
 export interface Story {
   readonly id: string;

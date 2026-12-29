@@ -1,6 +1,6 @@
 # Sentinel Feed
 
-Eleven developer and security news sources fetched on a cron, deduplicated,
+Twelve developer and security news sources fetched on a cron, deduplicated,
 enriched by batched Haiku calls, stored as daily JSON blobs, and read back
 by a Next.js dashboard. There is no server process and no database.
 

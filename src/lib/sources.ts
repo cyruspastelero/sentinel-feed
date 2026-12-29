@@ -20,6 +20,7 @@ const SOURCE_CONFIGS: readonly SourceConfig[] = [
   { id: 'unit42', name: 'Unit 42', badge: 'U42', badgeClass: 'badge-u42', scoreUnit: 'pts' },
   { id: 'group-ib', name: 'Group-IB', badge: 'GIB', badgeClass: 'badge-gib', scoreUnit: 'pts' },
   { id: 'crowdstrike', name: 'CrowdStrike', badge: 'CS', badgeClass: 'badge-cs', scoreUnit: 'pts' },
+  { id: 'cisa-kev', name: 'CISA KEV', badge: 'KEV', badgeClass: 'badge-kev', scoreUnit: 'pts' },
 ] as const;
 
 const SOURCE_MAP = new Map<string, SourceConfig>(

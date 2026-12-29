@@ -53,6 +53,7 @@ export default function PrivacyPage() {
           <li>Unit 42 (unit42.paloaltonetworks.com)</li>
           <li>Group-IB (group-ib.com)</li>
           <li>CrowdStrike (crowdstrike.com)</li>
+          <li>CISA Known Exploited Vulnerabilities (cisa.gov, linking to nvd.nist.gov)</li>
         </ul>
         <p className="mt-2">
           When you click a story link, you are directed to the original source. That site&apos;s own

@@ -12,6 +12,7 @@ import { fetchMandiant } from './mandiant';
 import { fetchUnit42 } from './unit42';
 import { fetchGroupIb } from './group-ib';
 import { fetchCrowdStrike } from './crowdstrike';
+import { fetchCisaKev } from './cisa-kev';
 
 export async function fetchAllSources(
   existingUrls: ReadonlySet<string>
@@ -28,6 +29,7 @@ export async function fetchAllSources(
     { source: 'unit42' as const, fn: fetchUnit42 },
     { source: 'group-ib' as const, fn: fetchGroupIb },
     { source: 'crowdstrike' as const, fn: fetchCrowdStrike },
+    { source: 'cisa-kev' as const, fn: fetchCisaKev },
   ];
 
   const results = await Promise.allSettled(

@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s | Sentinel Feed',
   },
   description:
-    'Eleven developer and security news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, deduplicated and sorted by topic every 15 minutes, with AI summaries and security alerts.',
+    'Twelve developer and security news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, CrowdStrike, and CISA, deduplicated and sorted by topic every 15 minutes, with AI summaries and security alerts.',
   keywords: [
     'tech news',
     'hacker news',
@@ -43,6 +43,7 @@ export const metadata: Metadata = {
     'unit 42',
     'group-ib',
     'crowdstrike',
+    'cisa kev',
   ],
   authors: [{ name: 'Sentinel Feed' }],
   creator: 'Sentinel Feed',
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
     siteName: 'Sentinel Feed',
     title: 'Sentinel Feed: Tech Intelligence Radar',
     description:
-      'Eleven developer and security news sources on one radar, refreshed every 15 minutes. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, deduplicated and summarized.',
+      'Twelve developer and security news sources on one radar, refreshed every 15 minutes. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, CrowdStrike, and CISA, deduplicated and summarized.',
     images: [
       {
         url: '/og-image.png',
@@ -71,7 +72,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Sentinel Feed: Tech Intelligence Radar',
     description:
-      'Eleven dev and security news sources on one radar: HN, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, Mandiant, Unit 42, Group-IB, CrowdStrike. Deduplicated, ranked, summarized.',
+      'Twelve dev and security news sources on one radar: HN, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, Mandiant, Unit 42, Group-IB, CrowdStrike, CISA. Deduplicated, ranked, summarized.',
     images: ['/og-image.png'],
   },
   robots: {

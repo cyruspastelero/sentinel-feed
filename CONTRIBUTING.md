@@ -46,7 +46,7 @@ Branch names use the same prefixes, for example `feat/reddit-source`.
 
 A source is one file that returns `Story[]`. Copy `src/lib/fetchers/lobsters.ts` if you want the shortest working example.
 
-1. Write `src/lib/fetchers/your-source.ts`. Build rows with `createStory`, and pass `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` to `fetch`.
+1. Write `src/lib/fetchers/your-source.ts`. Build rows with `createStory`, and call `fetchCapped` with `AbortSignal.timeout(FETCHER_TIMEOUT_MS)`.
 2. Add the ID to the `SourceId` union in `src/lib/types.ts`.
 3. Register the fetcher in the `fetchers` array in `src/lib/fetchers/index.ts`.
 4. Add a `SourceConfig` entry in `src/lib/sources.ts`. That single entry drives the display name, the filter button, the badge, and the score unit.
