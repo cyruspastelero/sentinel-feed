@@ -229,6 +229,15 @@ describe('fetchRssFeed', () => {
       ).toBe('Summary.');
     });
 
+    it('handles a hostile description of repeated footer openings in linear time', async () => {
+      const text = 'The post '.repeat(22_000); // ~200 KB; took ~10s when quadratic
+      const start = performance.now();
+      const description = await descriptionFor(`<description>${text}</description>`);
+
+      expect(description).toHaveLength(RSS_DESCRIPTION_MAX_LENGTH);
+      expect(performance.now() - start).toBeLessThan(2_000);
+    });
+
     it('cuts the plain text, not the markup, at the length cap', async () => {
       const text = 'word '.repeat(100);
       const description = await descriptionFor(

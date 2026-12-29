@@ -95,8 +95,14 @@ function parseRss(
 const BLOCK_TAGS = 'p, div, br, hr, h1, h2, h3, h4, h5, h6, li, tr, blockquote, pre';
 
 // WordPress feeds end every description with "The post <title> appeared first
-// on <site>.", which would otherwise eat most of the length cap.
-const WORDPRESS_FOOTER = /\s*The post .+ appeared first on .+$/;
+// on <site>.", which would otherwise eat most of the length cap. Plain string
+// search on purpose: the equivalent regex is quadratic on a hostile feed.
+function dropWordpressFooter(text: string): string {
+  const end = text.lastIndexOf(' appeared first on ');
+  if (end === -1) return text;
+  const start = text.lastIndexOf('The post ', end);
+  return start === -1 ? text : text.slice(0, start).trimEnd();
+}
 
 /**
  * Feed descriptions are HTML more often than not (Mandiant ships the whole
@@ -108,11 +114,7 @@ function toPlainText(html: string): string {
   $('script, style').remove();
   // Without this, "<p>One.</p><p>Two.</p>" reads back as "One.Two."
   $(BLOCK_TAGS).after(' ');
-  return $.root()
-    .text()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(WORDPRESS_FOOTER, '');
+  return dropWordpressFooter($.root().text().replace(/\s+/g, ' ').trim());
 }
 
 const ENDS_WITH_TIME = /\d{1,2}:\d{2}(:\d{2})?(\.\d+)?$/;
