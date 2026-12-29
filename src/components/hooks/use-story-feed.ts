@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Story, SourceHealth } from '@/lib/types';
 import { API, REFRESH_INTERVAL_MS } from '@/lib/config';
 import { type TimeRange, timeRangeToDays } from '@/lib/time-range';
+import { useNow } from './use-now';
 
 interface StoryFeed {
   readonly stories: readonly Story[];
@@ -16,12 +17,13 @@ interface StoryFeed {
 export function useStoryFeed(
   initialStories: readonly Story[],
   initialHealth: SourceHealth,
-  activeRange: TimeRange
+  activeRange: TimeRange,
+  renderedAt: number
 ): StoryFeed {
   const [stories, setStories] = useState<readonly Story[]>(initialStories);
   const [health, setHealth] = useState<SourceHealth>(initialHealth);
   const [rateLimited, setRateLimited] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useNow(renderedAt);
 
   useEffect(() => {
     // Discard in-flight results if the range changed (effect re-ran).
@@ -56,7 +58,7 @@ export function useStoryFeed(
       cancelled = true;
       clearInterval(interval);
     };
-  }, [activeRange]);
+  }, [activeRange, setNow]);
 
   return { stories, health, rateLimited, now };
 }

@@ -83,6 +83,11 @@ describe('relativeTime', () => {
     expect(relativeTime('2026-04-05T12:00:00Z')).toBe('just now');
   });
 
+  it('measures from the given time instead of the clock when one is passed', () => {
+    const renderedAt = new Date('2026-04-05T11:50:00Z').getTime();
+    expect(relativeTime('2026-04-05T11:45:00Z', renderedAt)).toBe('5m ago');
+  });
+
   it('returns "just now" for 30 seconds ago', () => {
     expect(relativeTime('2026-04-05T11:59:30Z')).toBe('just now');
   });

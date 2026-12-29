@@ -47,19 +47,38 @@ describe('GET /api/stories', () => {
       expect(mockRead).toHaveBeenCalledWith(1);
     });
 
-    it('clamps days above 7 down to 7', async () => {
-      await GET(request('?days=100'));
-      expect(mockRead).toHaveBeenCalledWith(7);
+    it.each(['1', '3', '7'])('reads %s days', async (days) => {
+      await GET(request(`?days=${days}`));
+      expect(mockRead).toHaveBeenCalledWith(Number(days));
+    });
+  });
+
+  describe('normalising the query, so equivalent URLs share one cache entry', () => {
+    it.each([
+      ['days above the range', '?days=100', '?days=7'],
+      ['days below the range', '?days=0', '?days=1'],
+      ['non-numeric days', '?days=abc', '?days=1'],
+      ['trailing junk after days', '?days=7x9', '?days=7'],
+      ['zero-padded days', '?days=007', '?days=7'],
+      ['a repeated param', '?days=2&days=3', '?days=2'],
+      ['an unknown source', '?source=not-a-real-source', ''],
+      ['an unknown source with days', '?days=2&source=nope', '?days=2'],
+    ])('redirects %s without reading storage', async (_, query, expected) => {
+      const res = await GET(request(query));
+      expect(res.status).toBe(307);
+      expect(res.headers.get('Location')).toBe(`http://localhost/api/stories${expected}`);
+      expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+      expect(mockRead).not.toHaveBeenCalled();
     });
 
-    it('clamps days below 1 up to 1', async () => {
-      await GET(request('?days=0'));
-      expect(mockRead).toHaveBeenCalledWith(1);
+    it('never redirects to a URL that redirects again', async () => {
+      const first = await GET(request('?source=hackernews&days=99&days=1'));
+      const second = await GET(new NextRequest(first.headers.get('Location')!));
+      expect(second.status).toBe(200);
     });
 
-    it('falls back to 1 for a non-numeric days param', async () => {
-      await GET(request('?days=abc'));
-      expect(mockRead).toHaveBeenCalledWith(1);
+    it('accepts params in either order', async () => {
+      expect((await GET(request('?source=hackernews&days=2'))).status).toBe(200);
     });
   });
 
@@ -75,18 +94,6 @@ describe('GET /api/stories', () => {
 
       expect(body.count).toBe(1);
       expect(body.stories[0].source).toBe('hackernews');
-    });
-
-    it('ignores an unknown source and returns everything', async () => {
-      mockRead.mockResolvedValue([
-        makeStory({ id: 'a', source: 'hackernews' }),
-        makeStory({ id: 'b', source: 'lobsters' }),
-      ]);
-
-      const res = await GET(request('?source=not-a-real-source'));
-      const body = await res.json();
-
-      expect(body.count).toBe(2);
     });
   });
 

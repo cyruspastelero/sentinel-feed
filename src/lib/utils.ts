@@ -17,10 +17,10 @@ export function daysAgoKeys(days: number): readonly string[] {
   return keys;
 }
 
-export function relativeTime(isoDate: string): string {
+export function relativeTime(isoDate: string, now: number = Date.now()): string {
   const then = new Date(isoDate).getTime();
   if (Number.isNaN(then)) return 'unknown';
-  const diffMs = Math.max(0, Date.now() - then);
+  const diffMs = Math.max(0, now - then);
   const diffMin = Math.floor(diffMs / 60_000);
 
   if (diffMin < 1) return 'just now';

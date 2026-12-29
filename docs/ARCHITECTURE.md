@@ -35,7 +35,7 @@ Two properties fall out of this ordering that are worth keeping. Dedup runs befo
 
 ## Render
 
-`src/app/page.tsx` is a server component with `dynamic = 'force-dynamic'`. It reads today's stories and the health blob in parallel and hands both to `<TacticalMap>` as props, so the first paint has real content in the HTML.
+`src/app/page.tsx` is a server component with `dynamic = 'force-dynamic'`. It reads today's stories and the health blob in parallel and hands both to `<TacticalMap>` as props, so the first paint has real content in the HTML. `next.config.ts` lets the Vercel CDN cache `/` and `/embed` for 60 seconds (then serve stale for up to 5 minutes while it refreshes), so most visits never reach the function.
 
 From there the client takes over. `useStoryFeed` polls `/api/stories?days=N` and `/api/sources` on a 60-second interval, seeded with the server's data so there is no empty flash. The hook tracks a `cancelled` flag because changing the time range re-runs the effect, and a slow in-flight response from the old range must not overwrite the new one. A 429 from either endpoint flips a `rateLimited` flag and the UI says so rather than silently going stale.
 
@@ -120,7 +120,7 @@ Both read routes send the shared `PUBLIC_GET_HEADERS` from `config.ts`, which ca
 
 Both cron routes go through `verifyCronAuth`, which compares the bearer token to `CRON_SECRET` and logs a warning noting only whether a header was present. The token itself never reaches the logs.
 
-Input validation on `/api/stories` is deliberately narrow. `source` is checked against `VALID_SOURCE_SET` and dropped if it does not match, and `days` is parsed, `NaN`-guarded, and clamped to 1 through 7. Nothing from the query string reaches a blob path.
+Input validation on `/api/stories` is deliberately narrow. An unknown `source` is dropped and `days` is clamped to 1 through 7, and any URL that needed fixing gets a 307 to its normal form before storage is read. That way odd values cannot force a stream of uncached reads. Unknown params get a 400. Nothing from the query string reaches a blob path.
 
 ## Ranking
 

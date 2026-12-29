@@ -17,9 +17,10 @@ import { RadarView } from '../organisms/radar-view';
 interface TacticalMapProps {
   readonly initialStories: readonly Story[];
   readonly initialHealth: SourceHealth;
+  readonly renderedAt: number;
 }
 
-export function TacticalMap({ initialStories, initialHealth }: TacticalMapProps) {
+export function TacticalMap({ initialStories, initialHealth, renderedAt }: TacticalMapProps) {
   const [activeSource, setActiveSource] = useState<SourceId | null>(null);
   const [activeRange, setActiveRange] = useState<TimeRange>('24h');
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
@@ -29,7 +30,8 @@ export function TacticalMap({ initialStories, initialHealth }: TacticalMapProps)
   const { stories, health, rateLimited, now } = useStoryFeed(
     initialStories,
     initialHealth,
-    activeRange
+    activeRange,
+    renderedAt
   );
 
   const handleSearch = useCallback((value: string) => {
@@ -84,7 +86,7 @@ export function TacticalMap({ initialStories, initialHealth }: TacticalMapProps)
   }, []);
 
   const sourceCount = Object.keys(health.sources).length;
-  const lastUpdate = health.updatedAt ? relativeTime(health.updatedAt) : null;
+  const lastUpdate = health.updatedAt ? relativeTime(health.updatedAt, now) : null;
 
   return (
     <div className="flex h-screen flex-col">

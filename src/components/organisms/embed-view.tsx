@@ -13,14 +13,16 @@ import {
   ROLLING_DAY_BLOBS,
 } from '@/lib/config';
 import { relativeTime, isSafeUrl } from '@/lib/utils';
+import { useNow } from '../hooks/use-now';
 import { Badge } from '../atoms/badge';
 import { TopicDot } from '../atoms/topic-dot';
 
 interface EmbedViewProps {
   readonly initialStories: readonly Story[];
+  readonly renderedAt: number;
 }
 
-function CompactStory({ story }: { readonly story: Story }) {
+function CompactStory({ story, now }: { readonly story: Story; readonly now: number }) {
   const score = formatScore(story.source, story.score);
   const critical = isCritical(story);
   const topicId = resolveTopic(story);
@@ -48,7 +50,7 @@ function CompactStory({ story }: { readonly story: Story }) {
           </p>
         )}
         <div className="mt-0.5 flex items-center gap-2 text-[10px] text-text-muted">
-          <span>{relativeTime(story.publishedAt ?? story.fetchedAt)}</span>
+          <span>{relativeTime(story.publishedAt ?? story.fetchedAt, now)}</span>
           {score && <span style={{ color: topicColor }}>{score}</span>}
         </div>
       </div>
@@ -56,10 +58,10 @@ function CompactStory({ story }: { readonly story: Story }) {
   );
 }
 
-export function EmbedView({ initialStories }: EmbedViewProps) {
+export function EmbedView({ initialStories, renderedAt }: EmbedViewProps) {
   const [stories, setStories] = useState<readonly Story[]>(initialStories);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useNow(renderedAt);
 
   useEffect(() => {
     const interval = setInterval(async () => {
@@ -75,7 +77,7 @@ export function EmbedView({ initialStories }: EmbedViewProps) {
       }
     }, 120_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [setNow]);
 
   const recent = useMemo(() => {
     const cutoff = now - DAY_MS;
@@ -158,7 +160,7 @@ export function EmbedView({ initialStories }: EmbedViewProps) {
           </div>
         ) : (
           display.map((story) => (
-            <CompactStory key={story.id} story={story} />
+            <CompactStory key={story.id} story={story} now={now} />
           ))
         )}
       </main>

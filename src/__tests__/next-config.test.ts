@@ -22,6 +22,14 @@ describe('next.config security headers', () => {
     expect(headers.get('Permissions-Policy')).toContain('camera=()');
   });
 
+  it.each(['/', '/embed'])('caches %s at the CDN, not in browsers', async (source) => {
+    const headers = ruleFor(await getHeaderRules(), source);
+    expect(headers.get('Vercel-CDN-Cache-Control')).toBe(
+      'max-age=60, stale-while-revalidate=300'
+    );
+    expect(headers.has('Cache-Control')).toBe(false);
+  });
+
   it('keeps /embed frameable while still hardening MIME and referrer', async () => {
     const headers = ruleFor(await getHeaderRules(), '/embed/:path*');
     expect(headers.has('X-Frame-Options')).toBe(false);

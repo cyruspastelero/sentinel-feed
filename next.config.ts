@@ -20,6 +20,15 @@ const FRAME_DENY_HEADERS = [
   },
 ];
 
+// Both pages render the same stories for everyone, so the CDN can answer most
+// visits. Vercel strips this header, so browsers still revalidate each time.
+const CDN_CACHE_HEADERS = [
+  {
+    key: "Vercel-CDN-Cache-Control",
+    value: "max-age=60, stale-while-revalidate=300",
+  },
+];
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -33,6 +42,8 @@ const nextConfig: NextConfig = {
         source: "/embed/:path*",
         headers: [...BASE_SECURITY_HEADERS],
       },
+      { source: "/", headers: CDN_CACHE_HEADERS },
+      { source: "/embed", headers: CDN_CACHE_HEADERS },
     ];
   },
 };

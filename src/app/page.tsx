@@ -36,11 +36,12 @@ export default async function Home() {
     readStoriesForDays(ROLLING_DAY_BLOBS),
     readSourceHealth(),
   ]);
+  const renderedAt = new Date().getTime();
 
   return (
     <>
       <JsonLd />
-      <TacticalMap initialStories={stories} initialHealth={health} />
+      <TacticalMap initialStories={stories} initialHealth={health} renderedAt={renderedAt} />
     </>
   );
 }

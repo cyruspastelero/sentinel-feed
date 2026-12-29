@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readStoriesForDays } from '@/lib/storage';
 import type { SourceId } from '@/lib/types';
 import { VALID_SOURCE_SET } from '@/lib/sources';
-import { PUBLIC_GET_HEADERS, hasOnlyAllowedParams } from '@/lib/config';
+import { PUBLIC_GET_HEADERS, RETENTION_DAYS, hasOnlyAllowedParams } from '@/lib/config';
 import { sortStoriesByRank } from '@/lib/ranking';
 
 const ALLOWED_PARAMS = ['days', 'source'] as const;
+
+function parseDays(raw: string): number {
+  const days = parseInt(raw, 10);
+  return Number.isNaN(days) ? 1 : Math.min(Math.max(days, 1), RETENTION_DAYS);
+}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -21,8 +26,22 @@ export async function GET(request: NextRequest) {
   const source: SourceId | null =
     rawSource && VALID_SOURCE_SET.has(rawSource) ? (rawSource as SourceId) : null;
 
-  const rawDays = parseInt(searchParams.get('days') ?? '1', 10);
-  const days = Number.isNaN(rawDays) ? 1 : Math.min(Math.max(rawDays, 1), 7);
+  const rawDays = searchParams.get('days');
+  const days = parseDays(rawDays ?? '1');
+
+  // The CDN caches on the full URL, so ?days=8, ?days=9, ... would each read
+  // storage. Redirect rather than reject: released clients may send odd values.
+  const isCanonical =
+    searchParams.getAll('days').length <= 1 &&
+    searchParams.getAll('source').length <= 1 &&
+    (rawDays === null || rawDays === String(days)) &&
+    rawSource === source;
+  if (!isCanonical) {
+    const target = new URL(request.nextUrl.pathname, request.url);
+    if (rawDays !== null) target.searchParams.set('days', String(days));
+    if (source) target.searchParams.set('source', source);
+    return NextResponse.redirect(target, { status: 307, headers: PUBLIC_GET_HEADERS });
+  }
 
   try {
     const stories = await readStoriesForDays(days);
