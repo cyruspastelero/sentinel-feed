@@ -33,6 +33,7 @@ describe('isCritical', () => {
       ['Ransomware attack hits hospitals', 'ransomware'],
       ['Backdoor found in npm package', 'backdoor'],
       ['RCE flaw in popular framework', 'RCE abbreviation'],
+      ['Pre-auth RCE in a mail server', 'RCE after a word'],
       ['Remote code execution in Windows', 'remote code execution'],
       ['Critical patch released for Apache', 'critical patch'],
       ['Critical bug in OpenSSH', 'critical bug'],
@@ -107,6 +108,9 @@ describe('isCritical', () => {
       ['Understanding async/await in Python'],
       ['TailwindCSS v5 migration guide'],
       ['Building a CLI tool in Rust'],
+      // "rce" as the tail of an ordinary word is not remote code execution.
+      ['An open source voice studio'],
+      ['Salesforce ships a new resource planner for commerce'],
     ])('does not flag: %s', (title) => {
       expect(isCritical(makeStory({ title }))).toBe(false);
     });
