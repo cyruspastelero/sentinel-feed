@@ -1,5 +1,6 @@
 import type { Story } from '../types';
 import { createStory } from './create-story';
+import { fetchCapped } from './fetch-capped';
 import { FETCHER_TIMEOUT_MS } from '../config';
 
 const DEVTO_API = 'https://dev.to/api/articles';
@@ -22,7 +23,7 @@ interface DevtoArticle {
 
 export async function fetchDevto(): Promise<Story[]> {
   // Forem reads top as a day count, not a rank, so top=1 is "best of the last 24h".
-  const res = await fetch(`${DEVTO_API}?top=1&per_page=30`, {
+  const res = await fetchCapped(`${DEVTO_API}?top=1&per_page=30`, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(FETCHER_TIMEOUT_MS),
   });

@@ -1,5 +1,6 @@
 import type { Story } from '../types';
 import { createStory } from './create-story';
+import { fetchCapped } from './fetch-capped';
 import { FETCHER_TIMEOUT_MS } from '../config';
 
 const DAILYDEV_API = 'https://api.daily.dev/graphql';
@@ -43,7 +44,7 @@ interface DailyDevResponse {
 }
 
 export async function fetchDailyDev(): Promise<Story[]> {
-  const res = await fetch(DAILYDEV_API, {
+  const res = await fetchCapped(DAILYDEV_API, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

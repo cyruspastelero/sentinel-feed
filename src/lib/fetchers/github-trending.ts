@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Story } from '../types';
 import { createStory } from './create-story';
+import { fetchCapped } from './fetch-capped';
 import { FETCHER_TIMEOUT_MS } from '../config';
 
 const GITHUB_TRENDING_URL = 'https://github.com/trending';
@@ -49,7 +50,7 @@ export async function fetchGithubTrending(): Promise<Story[]> {
 }
 
 async function fetchLanguage(language: string): Promise<TrendingRepo[]> {
-  const res = await fetch(`${GITHUB_TRENDING_URL}/${language}?since=daily`, {
+  const res = await fetchCapped(`${GITHUB_TRENDING_URL}/${language}?since=daily`, {
     headers: {
       'User-Agent': 'SentinelFeed/1.0',
       Accept: 'text/html',

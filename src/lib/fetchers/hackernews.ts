@@ -1,5 +1,6 @@
 import type { Story } from '../types';
 import { createStory } from './create-story';
+import { fetchCapped } from './fetch-capped';
 import { FETCHER_TIMEOUT_MS } from '../config';
 
 const HN_API = 'https://hacker-news.firebaseio.com/v0';
@@ -18,7 +19,7 @@ interface HNItem {
 }
 
 export async function fetchHackerNews(): Promise<Story[]> {
-  const res = await fetch(`${HN_API}/topstories.json`, {
+  const res = await fetchCapped(`${HN_API}/topstories.json`, {
     signal: AbortSignal.timeout(FETCHER_TIMEOUT_MS),
   });
   if (!res.ok) {
@@ -56,7 +57,7 @@ export async function fetchHackerNews(): Promise<Story[]> {
 
 async function fetchItem(id: number): Promise<HNItem | null> {
   try {
-    const res = await fetch(`${HN_API}/item/${id}.json`, {
+    const res = await fetchCapped(`${HN_API}/item/${id}.json`, {
       signal: AbortSignal.timeout(FETCHER_TIMEOUT_MS),
     });
     if (!res.ok) return null;

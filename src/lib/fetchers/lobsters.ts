@@ -1,5 +1,6 @@
 import type { Story } from '../types';
 import { createStory } from './create-story';
+import { fetchCapped } from './fetch-capped';
 import { FETCHER_TIMEOUT_MS } from '../config';
 
 const LOBSTERS_API = 'https://lobste.rs/hottest.json';
@@ -20,7 +21,7 @@ interface LobstersItem {
 }
 
 export async function fetchLobsters(): Promise<Story[]> {
-  const res = await fetch(LOBSTERS_API, {
+  const res = await fetchCapped(LOBSTERS_API, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(FETCHER_TIMEOUT_MS),
   });

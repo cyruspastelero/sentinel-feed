@@ -27,6 +27,13 @@ export const RSS_DESCRIPTION_MAX_LENGTH = 200;
  *  (Group-IB serves its whole archive, 370+ items). */
 export const THREAT_INTEL_FEED_LIMIT = 10;
 
+/** Newest CISA KEV entries read per cycle. Above the size of a normal batch, and
+ *  the retention filter drops the ones that are too old. */
+export const CISA_KEV_LIMIT = 30;
+
+/** Largest response body a fetcher reads. The CISA catalog is about 2 MB. */
+export const MAX_FEED_BYTES = 10 * 1024 * 1024;
+
 /** Client poll interval. Matches the s-maxage on the read routes, so most polls
  *  are served by the CDN rather than the origin. */
 export const REFRESH_INTERVAL_MS = 60_000;

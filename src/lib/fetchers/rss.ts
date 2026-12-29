@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Story, SourceId } from '../types';
 import { createStory } from './create-story';
+import { fetchCapped } from './fetch-capped';
 import { FETCHER_TIMEOUT_MS, RSS_DESCRIPTION_MAX_LENGTH } from '../config';
 
 interface RssParseOptions {
@@ -14,7 +15,7 @@ export async function fetchRssFeed({
   url,
   limit = 25,
 }: RssParseOptions): Promise<Story[]> {
-  const res = await fetch(url, {
+  const res = await fetchCapped(url, {
     headers: {
       Accept: 'application/rss+xml, application/xml, text/xml',
       'User-Agent': 'SentinelFeed/1.0',
