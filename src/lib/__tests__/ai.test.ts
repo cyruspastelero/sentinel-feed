@@ -13,6 +13,7 @@ vi.mock('@ai-sdk/anthropic', () => ({
 }));
 
 import { enrichStories, isEnrichmentEnabled } from '../ai';
+import { ENRICHMENT_TIMEOUT_MS } from '../config';
 import { generateText } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 
@@ -243,16 +244,16 @@ describe('enrichStories', () => {
     expect(summary.endsWith('word\u2026')).toBe(true);
   });
 
-  it('analyzes every story by splitting into batches of 50', async () => {
-    // 51 stories: one full batch of 50 plus a second batch of 1. Nothing gets skipped.
+  it('analyzes every story by splitting into batches of 25', async () => {
+    // 26 stories: one full batch of 25 plus a second batch of 1. Nothing gets skipped.
     // the relevance filter.
-    const stories = Array.from({ length: 51 }, (_, i) =>
+    const stories = Array.from({ length: 26 }, (_, i) =>
       makeStory({ id: `hn-${i}`, title: `Story ${i}` })
     );
     mockGenerateText
       .mockResolvedValueOnce(
         aiOutput(
-          Array.from({ length: 50 }, () => ({ relevant: true, summary: 'ok' }))
+          Array.from({ length: 25 }, () => ({ relevant: true, summary: 'ok' }))
         )
       )
       .mockResolvedValueOnce(aiOutput([{ relevant: false, summary: null }]));
@@ -260,21 +261,21 @@ describe('enrichStories', () => {
     const result = await enrichStories(stories);
 
     expect(mockGenerateText).toHaveBeenCalledTimes(2);
-    expect(result).toHaveLength(51);
-    expect(result[49].summary).toBe('ok');
-    // The 51st story was analyzed (and filtered out), not passed through.
-    expect(result[50].relevant).toBe(false);
+    expect(result).toHaveLength(26);
+    expect(result[24].summary).toBe('ok');
+    // The 26th story was analyzed (and filtered out), not passed through.
+    expect(result[25].relevant).toBe(false);
   });
 
   it('keeps other batches when one batch fails', async () => {
-    const stories = Array.from({ length: 51 }, (_, i) =>
+    const stories = Array.from({ length: 26 }, (_, i) =>
       makeStory({ id: `hn-${i}`, title: `Story ${i}` })
     );
-    // First batch (50) succeeds; second batch (1) throws and falls back.
+    // First batch (25) succeeds; second batch (1) throws and falls back.
     mockGenerateText
       .mockResolvedValueOnce(
         aiOutput(
-          Array.from({ length: 50 }, () => ({ relevant: true, summary: 'ok' }))
+          Array.from({ length: 25 }, () => ({ relevant: true, summary: 'ok' }))
         )
       )
       .mockRejectedValueOnce(new Error('NoObjectGeneratedError'));
@@ -282,15 +283,40 @@ describe('enrichStories', () => {
 
     const result = await enrichStories(stories);
 
-    expect(result).toHaveLength(51);
+    expect(result).toHaveLength(26);
     expect(result[0].summary).toBe('ok');
-    expect(result[50].summary).toBeNull();
-    expect(result[50].relevant).toBe(true); // untouched fallback default
+    expect(result[25].summary).toBeNull();
+    expect(result[25].relevant).toBe(true); // untouched fallback default
     // The failed batch is logged so unfiltered pass-throughs are observable.
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('failed enrichment')
     );
     warn.mockRestore();
+  });
+
+  it('gives up on a model call that hangs, so the cron can still store the stories', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
+      return controller.signal;
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockGenerateText.mockImplementationOnce(
+      ({ abortSignal }) =>
+        new Promise((_, reject) => {
+          abortSignal?.addEventListener('abort', () => reject(abortSignal.reason));
+        }) as never
+    );
+
+    const pending = enrichStories([makeStory({ id: 'hn-slow' })]);
+    await vi.advanceTimersByTimeAsync(ENRICHMENT_TIMEOUT_MS);
+    const result = await pending;
+
+    expect(result.map((s) => [s.id, s.topic])).toEqual([['hn-slow', null]]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('TimeoutError'));
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('includes the description in the AI prompt when available', async () => {

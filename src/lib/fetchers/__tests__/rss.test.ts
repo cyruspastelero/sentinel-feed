@@ -72,6 +72,24 @@ describe('fetchRssFeed', () => {
     expect(stories[1].tags).toEqual([]);
   });
 
+  it('decodes HTML entities in titles without treating them as markup', async () => {
+    const xml = `<rss version="2.0"><channel>
+      <item><title><![CDATA[Vendor&rsquo;s Report&trade; &amp; Notes]]></title><link>https://example.com/a</link></item>
+      <item><title>When to use &lt;div&gt; in HTML</title><link>https://example.com/b</link></item>
+    </channel></rss>`;
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, text: async () => xml }));
+
+    const stories = await fetchRssFeed({
+      sourceId: 'crowdstrike',
+      url: 'https://example.com/feed.xml',
+    });
+
+    expect(stories.map((s) => s.title)).toEqual([
+      'Vendor\u2019s Report\u2122 & Notes',
+      'When to use <div> in HTML',
+    ]);
+  });
+
   it('parses Atom feeds', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
       ok: true,

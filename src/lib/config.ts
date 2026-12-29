@@ -31,6 +31,11 @@ export const THREAT_INTEL_FEED_LIMIT = 10;
  *  are served by the CDN rather than the origin. */
 export const REFRESH_INTERVAL_MS = 60_000;
 
+/** Budget for one enrichment call, retries included. Fetching takes up to 20s
+ *  (Hacker News makes two rounds), so this has to leave time to write the blob
+ *  before the cron's 60s limit. */
+export const ENRICHMENT_TIMEOUT_MS = 30_000;
+
 export const HOUR_MS = 60 * 60 * 1000;
 export const DAY_MS = 24 * HOUR_MS;
 

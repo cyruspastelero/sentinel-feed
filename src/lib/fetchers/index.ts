@@ -1,4 +1,5 @@
 import type { FetchResult, Story } from '../types';
+import { DAY_MS, RETENTION_DAYS } from '../config';
 import { normalizeUrl, isSafeUrl } from '../utils';
 import { fetchHackerNews } from './hackernews';
 import { fetchGithubTrending } from './github-trending';
@@ -37,7 +38,10 @@ export async function fetchAllSources(
         // boundary, so an unsafe URL from a poisoned feed never reaches the
         // public blob store or the API, regardless of render-side guards.
         const deduped = raw.filter(
-          (s) => isSafeUrl(s.url) && !existingUrls.has(normalizeUrl(s.url))
+          (s) =>
+            isSafeUrl(s.url) &&
+            isWithinRetention(s) &&
+            !existingUrls.has(normalizeUrl(s.url))
         );
         return { source, stories: deduped, error: null };
       } catch (err) {
@@ -52,6 +56,14 @@ export async function fetchAllSources(
       ? r.value
       : { source: fetchers[i].source, stories: [], error: 'Fetch failed' }
   );
+}
+
+/** Blogs keep months-old posts in their feeds. Every view filters by publish
+ *  date, so storing one only costs a model call. Undated stories are kept. */
+function isWithinRetention(story: Story): boolean {
+  if (!story.publishedAt) return true;
+  const age = Date.now() - new Date(story.publishedAt).getTime();
+  return !(age > RETENTION_DAYS * DAY_MS);
 }
 
 export function buildExistingUrlSet(stories: readonly Story[]): Set<string> {

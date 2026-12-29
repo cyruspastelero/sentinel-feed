@@ -1,6 +1,7 @@
 import { generateText, Output } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { z } from 'zod';
+import { ENRICHMENT_TIMEOUT_MS } from './config';
 import type { Story } from './types';
 import { getSourceDisplayName } from './sources';
 
@@ -8,8 +9,9 @@ import { getSourceDisplayName } from './sources';
 // so enrichment depends on one account and one bill.
 const MODEL_ID = 'claude-haiku-5-5';
 // Batch size, not a cap. Everything gets analyzed; this only bounds how many
-// stories ride in a single prompt.
-const MAX_BATCH_SIZE = 50;
+// stories ride in a single prompt. Small enough to finish well inside
+// ENRICHMENT_TIMEOUT_MS: a batch that always timed out would be retried forever.
+const MAX_BATCH_SIZE = 25;
 const MAX_SUMMARY_LENGTH = 120;
 const DESCRIPTION_PREVIEW_LENGTH = 500;
 const TITLE_PREVIEW_LENGTH = 200;
@@ -129,6 +131,7 @@ async function batchAnalyze(
 
 Return exactly one result per story, in the same order as the input.`,
     prompt: `Analyze these ${stories.length} stories:\n${numbered}`,
+    abortSignal: AbortSignal.timeout(ENRICHMENT_TIMEOUT_MS),
   });
 
   // Results are joined on the index the model echoes back, never on array

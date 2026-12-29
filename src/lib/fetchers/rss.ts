@@ -47,7 +47,7 @@ function parseRss(
 
     const $el = $(el);
 
-    const title = ($el.find('title').first().text() ?? '').trim();
+    const title = decodeEntities($el.find('title').first().text()).trim();
     const link =
       $el.find('link').first().text().trim() ||
       $el.find('link').first().attr('href') ||
@@ -90,6 +90,12 @@ function parseRss(
   });
 
   return stories;
+}
+
+/** CrowdStrike puts HTML entities inside CDATA, so XML parsing leaves them in
+ *  the title. Escaping "<" first keeps a title that mentions a tag intact. */
+function decodeEntities(text: string): string {
+  return cheerio.load(text.replace(/</g, '&lt;'), null, false).text();
 }
 
 const BLOCK_TAGS = 'p, div, br, hr, h1, h2, h3, h4, h5, h6, li, tr, blockquote, pre';

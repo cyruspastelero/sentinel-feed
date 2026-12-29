@@ -180,6 +180,21 @@ describe('fetchAllSources', () => {
     expect(results[0].stories[0].id).toBe('hn-2');
   });
 
+  it('skips posts older than the retention window, but keeps undated ones', async () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    mockFetchMN.mockResolvedValueOnce([
+      makeStory({ id: 'recent', url: 'https://example.com/1', publishedAt: daysAgo(6) }),
+      makeStory({ id: 'old', url: 'https://example.com/2', publishedAt: daysAgo(8) }),
+      makeStory({ id: 'undated', url: 'https://example.com/3', publishedAt: null }),
+    ]);
+
+    const results = await fetchAllSources(new Set());
+
+    const mandiant = results.find((r) => r.source === 'mandiant');
+    expect(mandiant?.stories.map((s) => s.id)).toEqual(['recent', 'undated']);
+  });
+
   it('handles source errors gracefully', async () => {
     mockFetchHN.mockRejectedValueOnce(new Error('HN is down'));
     mockFetchGH.mockResolvedValueOnce([
