@@ -1,7 +1,7 @@
 # Sentinel Feed
 
 Eleven developer and security news sources fetched on a cron, deduplicated,
-enriched by one batched Haiku call, stored as daily JSON blobs, and read back
+enriched by batched Haiku calls, stored as daily JSON blobs, and read back
 by a Next.js dashboard. There is no server process and no database.
 
 Read `docs/ARCHITECTURE.md` before changing anything in `src/lib/` or
@@ -52,12 +52,16 @@ All four of `test`, `lint`, `typecheck`, and `build` must pass before a commit.
   falls back.
 - **Dedup runs before enrichment.** That ordering is what keeps the model bill in
   the single-digit dollars per month. Do not reorder it.
-- **Cost.** One batched Haiku call per cron cycle, over genuinely new stories
-  only. Adding a second model call to the pipeline needs a real justification.
+- **Cost.** One Haiku pass per cron cycle, in batches of 25, over new stories and
+  recent ones whose batch failed. Adding a second pass to the pipeline needs a
+  real justification.
 - **`/embed` is deliberately frameable.** The framing headers in `next.config.ts`
   exclude it on purpose; the rest of the app denies framing outright.
 - **Adding a source touches five files.** See the checklist in
   [CONTRIBUTING.md](CONTRIBUTING.md).
+- **`/` and `/embed` are cached by the CDN.** The HTML can be minutes old, so
+  anything time-dependent in the first render must use `useNow(renderedAt)`.
+  Reading the clock there breaks hydration.
 
 <!-- BEGIN:nextjs-agent-rules -->
 ## This is NOT the Next.js you know

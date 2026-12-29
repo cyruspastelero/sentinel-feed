@@ -209,7 +209,7 @@ sentinel-feed/
 │   │   ├── molecules/              # story-meta/node/tooltip, filter-group, promo-banner
 │   │   ├── organisms/              # dashboard-toolbar, story-list-view, radar/sector/embed views
 │   │   ├── templates/              # tactical-map, the dashboard composition root
-│   │   └── hooks/                  # use-story-feed, polling plus feed state
+│   │   └── hooks/                  # use-story-feed (polling, feed state), use-now (clock)
 │   ├── types/
 │   │   └── react-css.d.ts          # CSS custom-property typing
 │   └── lib/
@@ -245,8 +245,8 @@ sentinel-feed/
 │   ├── BRANDING.md                 # Design tokens, motion, copy register
 │   ├── brand/                      # Logo source art
 │   └── screenshots/                # README images
-├── scripts/                        # Playwright screenshot and GIF capture
-├── vercel.json                     # Cron schedules
+├── scripts/                        # Screenshot and GIF capture, production audit gate
+├── vercel.json                     # Cron schedules, build skip rule
 └── vitest.config.ts
 ```
 
