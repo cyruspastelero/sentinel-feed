@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Story, SourceHealth } from '@/lib/types';
-import { API, REFRESH_INTERVAL_MS } from '@/lib/config';
+import { API, REFRESH_INTERVAL_MS, ROLLING_DAY_BLOBS } from '@/lib/config';
 import { type TimeRange, timeRangeToDays } from '@/lib/time-range';
 import { useNow } from './use-now';
 
@@ -24,14 +24,16 @@ export function useStoryFeed(
   const [health, setHealth] = useState<SourceHealth>(initialHealth);
   const [rateLimited, setRateLimited] = useState(false);
   const [now, setNow] = useNow(renderedAt);
+  const loadedDays = useRef(ROLLING_DAY_BLOBS);
 
   useEffect(() => {
     // Discard in-flight results if the range changed (effect re-ran).
     let cancelled = false;
-    const interval = setInterval(async () => {
+    const days = timeRangeToDays(activeRange);
+
+    async function refresh() {
       setNow(Date.now());
       try {
-        const days = timeRangeToDays(activeRange);
         const [storiesRes, healthRes] = await Promise.all([
           fetch(API.stories(days)),
           fetch(API.sources),
@@ -44,19 +46,27 @@ export function useStoryFeed(
         setRateLimited(false);
         if (storiesRes.ok) {
           const data = await storiesRes.json();
+          if (cancelled) return;
           setStories(data.stories);
+          loadedDays.current = days;
         }
         if (healthRes.ok) {
           const data = await healthRes.json();
+          if (cancelled) return;
           setHealth(data);
         }
       } catch {
         // next poll retries
       }
-    }, REFRESH_INTERVAL_MS);
+    }
+
+    const interval = setInterval(refresh, REFRESH_INTERVAL_MS);
+    // A longer range needs days we have not loaded; do not wait for the poll.
+    const catchUp = days > loadedDays.current ? setTimeout(refresh, 0) : undefined;
     return () => {
       cancelled = true;
       clearInterval(interval);
+      clearTimeout(catchUp);
     };
   }, [activeRange, setNow]);
 

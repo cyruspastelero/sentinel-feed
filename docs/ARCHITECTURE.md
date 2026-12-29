@@ -37,7 +37,7 @@ Two properties fall out of this ordering that are worth keeping. Dedup runs befo
 
 `src/app/page.tsx` is a server component with `dynamic = 'force-dynamic'`. It reads today's stories and the health blob in parallel and hands both to `<TacticalMap>` as props, so the first paint has real content in the HTML. `next.config.ts` lets the Vercel CDN cache `/` and `/embed` for 60 seconds (then serve stale for up to 5 minutes while it refreshes), so most visits never reach the function.
 
-From there the client takes over. `useStoryFeed` polls `/api/stories?days=N` and `/api/sources` on a 60-second interval, seeded with the server's data so there is no empty flash. The hook tracks a `cancelled` flag because changing the time range re-runs the effect, and a slow in-flight response from the old range must not overwrite the new one. A 429 from either endpoint flips a `rateLimited` flag and the UI says so rather than silently going stale.
+From there the client takes over. `useStoryFeed` polls `/api/stories?days=N` and `/api/sources` on a 60-second interval, seeded with the server's data so there is no empty flash. The hook tracks a `cancelled` flag because changing the time range re-runs the effect, and a slow in-flight response from the old range must not overwrite the new one. Switching to a range that needs more days than are loaded fetches right away instead of waiting for the next poll. A 429 from either endpoint flips a `rateLimited` flag and the UI says so rather than silently going stale.
 
 Everything below `<TacticalMap>` is client-side: three view components (radar, sector map, list), the toolbar, and the filters. The radar layout itself is computed by `src/lib/radar-geometry.ts`, which is pure and covered by tests.
 
