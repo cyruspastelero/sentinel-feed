@@ -16,6 +16,8 @@ interface RadarViewProps {
 /** Briefing card width (300px in `.radar-tooltip-inner`) plus a right-edge gutter,
  *  used to clamp the cursor-following position so the card never clips the edge. */
 const TOOLTIP_WIDTH_PX = 320;
+/** Extra viewBox width on each side, so the side labels ("AI / ML") are not cut off. */
+const LABEL_BLEED = 12;
 /** Fallback position for briefings opened without a cursor (touch / keyboard). */
 const PINNED_FALLBACK_POS = { x: 8, y: 8, flip: false } as const;
 
@@ -98,10 +100,10 @@ export function RadarView({ stories, onSelectTopic }: RadarViewProps) {
         touchHandledRef.current = false;
         return;
       }
-      // On desktop a hover precedes the click, so tooltipPos already sits on the blip.
-      selectStory(p, tooltipPos, e.currentTarget);
+      // Not tooltipPos: a quick click can land before the hover state has rendered.
+      selectStory(p, computeTooltipPos(e.clientX, e.clientY), e.currentTarget);
     },
-    [selectStory, tooltipPos]
+    [selectStory, computeTooltipPos]
   );
 
   const handleDotKeyDown = useCallback(
@@ -167,7 +169,7 @@ export function RadarView({ stories, onSelectTopic }: RadarViewProps) {
       )}
 
       <svg
-        viewBox={`0 0 ${size} ${size}`}
+        viewBox={`${-LABEL_BLEED} 0 ${size + 2 * LABEL_BLEED} ${size}`}
         className="h-full max-h-[min(85vh,700px)] w-full max-w-[min(85vh,700px)]"
         style={{ position: 'relative', zIndex: 2 }}
       >
