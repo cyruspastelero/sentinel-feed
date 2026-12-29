@@ -141,7 +141,7 @@ A match makes the dot pulse red on the radar and trips the `CRITICAL ALERTS DETE
 
 ## Running it locally
 
-You need Node 20 or newer and a Vercel account. The Hobby plan is enough.
+You need Node 22 or newer and a Vercel account. The Hobby plan is enough.
 
 ```bash
 git clone https://github.com/cyruspastelero/sentinel-feed.git

@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "description": "Seven developer news sources on one radar: Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, and InfoQ, deduplicated and summarized every 15 minutes.",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "next dev",
@@ -18,12 +18,12 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.146",
-    "@vercel/blob": "^2.3.2",
+    "@vercel/blob": "^3.0.1",
     "ai": "^6.0.142",
     "cheerio": "^1.2.0",
     "next": "16.5.3",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
