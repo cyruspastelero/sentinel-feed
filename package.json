@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.146",
-    "@vercel/blob": "^2.3.2",
+    "@vercel/blob": "^3.0.1",
     "ai": "^6.0.142",
     "cheerio": "^1.2.0",
     "next": "16.5.3",
