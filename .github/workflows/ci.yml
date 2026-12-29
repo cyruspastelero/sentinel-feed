@@ -28,6 +28,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Production dependencies only. Dev-tool advisories (eslint, vitest) do
+      # not ship, and gating on them would wedge CI on someone else's release
+      # schedule. High and critical ones fail the build unless the script lists
+      # them with a reason.
+      - name: Audit production dependencies
+        run: node scripts/audit-production.mjs
+
       - name: Lint
         run: npm run lint
 
