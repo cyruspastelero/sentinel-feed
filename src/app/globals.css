@@ -107,6 +107,10 @@ body {
 .badge-dd { background: #ce3df3; color: #fff; }
 .badge-tm { background: #2d8c3c; color: #fff; }
 .badge-iq { background: #007dc3; color: #fff; }
+.badge-mn { background: #14b8a6; color: #000; }
+.badge-u42 { background: #facc15; color: #000; }
+.badge-gib { background: #e2e8f0; color: #000; }
+.badge-cs { background: #ff2b2b; color: #000; }
 
 /* ── Embed Pills ── */
 .embed-pill {

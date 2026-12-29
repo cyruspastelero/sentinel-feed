@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import type { Story, SourceId } from '../types';
 import { createStory } from './create-story';
-import { FETCHER_TIMEOUT_MS } from '../config';
+import { FETCHER_TIMEOUT_MS, RSS_DESCRIPTION_MAX_LENGTH } from '../config';
 
 interface RssParseOptions {
   readonly sourceId: SourceId;
@@ -62,7 +62,10 @@ function parseRss(
       $el.find('author name').text().trim() ||
       '';
     const description =
-      $el.find('description').text().trim().slice(0, 200) || null;
+      toPlainText($el.find('description').text()).slice(
+        0,
+        RSS_DESCRIPTION_MAX_LENGTH
+      ) || null;
 
     // Collect categories/tags
     const tags: string[] = [];
@@ -89,9 +92,45 @@ function parseRss(
   return stories;
 }
 
+const BLOCK_TAGS = 'p, div, br, hr, h1, h2, h3, h4, h5, h6, li, tr, blockquote, pre';
+
+// WordPress feeds end every description with "The post <title> appeared first
+// on <site>.", which would otherwise eat most of the length cap.
+const WORDPRESS_FOOTER = /\s*The post .+ appeared first on .+$/;
+
+/**
+ * Feed descriptions are HTML more often than not (Mandiant ships the whole
+ * article), and the cap has to count readable characters, not markup.
+ */
+function toPlainText(html: string): string {
+  if (!html) return '';
+  const $ = cheerio.load(html);
+  $('script, style').remove();
+  // Without this, "<p>One.</p><p>Two.</p>" reads back as "One.Two."
+  $(BLOCK_TAGS).after(' ');
+  return $.root()
+    .text()
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(WORDPRESS_FOOTER, '');
+}
+
+const ENDS_WITH_TIME = /\d{1,2}:\d{2}(:\d{2})?(\.\d+)?$/;
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T/;
+
+/**
+ * JS reads a date-time with no zone as server local time, so the same feed
+ * would store different instants on a laptop and on Vercel. Group-IB sends
+ * "Thu, 03 Dec 2026 12:35:29"; treat such dates as UTC everywhere.
+ */
+function withExplicitZone(dateStr: string): string {
+  if (!ENDS_WITH_TIME.test(dateStr)) return dateStr;
+  return ISO_DATE_TIME.test(dateStr) ? `${dateStr}Z` : `${dateStr} UTC`;
+}
+
 function safeDate(dateStr: string): string | null {
   try {
-    const d = new Date(dateStr);
+    const d = new Date(withExplicitZone(dateStr));
     if (Number.isNaN(d.getTime())) return null;
     return d.toISOString();
   } catch {

@@ -85,6 +85,27 @@ describe('categorizeTopic', () => {
     expect(categorizeTopic(makeStory({ title: 'My weekend project recap' }))).toBe('general');
   });
 
+  it.each(['mandiant', 'unit42', 'group-ib', 'crowdstrike'] as const)(
+    'falls back to security, not general, for an unmatched %s story',
+    (source) => {
+      expect(
+        categorizeTopic(makeStory({ source, title: 'Patchwork Exposed: Tradecraft and Operations' }))
+      ).toBe('security');
+    }
+  );
+
+  it('still lets a keyword match win over the threat-intel source fallback', () => {
+    expect(
+      categorizeTopic(makeStory({ source: 'unit42', title: 'Jailbreaking an LLM agent' }))
+    ).toBe('ai');
+  });
+
+  it('keeps general as the fallback for every other source', () => {
+    expect(
+      categorizeTopic(makeStory({ source: 'techmeme', title: 'My weekend project recap' }))
+    ).toBe('general');
+  });
+
   it('uses description for classification', () => {
     expect(
       categorizeTopic(

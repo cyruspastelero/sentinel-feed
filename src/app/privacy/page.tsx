@@ -49,6 +49,10 @@ export default function PrivacyPage() {
           <li>daily.dev (daily.dev)</li>
           <li>Techmeme (techmeme.com)</li>
           <li>InfoQ (infoq.com)</li>
+          <li>Google Mandiant (cloud.google.com)</li>
+          <li>Unit 42 (unit42.paloaltonetworks.com)</li>
+          <li>Group-IB (group-ib.com)</li>
+          <li>CrowdStrike (crowdstrike.com)</li>
         </ul>
         <p className="mt-2">
           When you click a story link, you are directed to the original source. That site&apos;s own

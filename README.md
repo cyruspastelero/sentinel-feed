@@ -4,7 +4,7 @@
 
 <h1>Sentinel Feed</h1>
 
-<p>Seven developer news sources on one screen, refreshed every 15 minutes.</p>
+<p>Eleven developer and security news sources on one screen, refreshed every 15 minutes.</p>
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6)](https://www.typescriptlang.org)
@@ -22,7 +22,7 @@
 
 ## What it does
 
-Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ. Checking all seven every morning means seven tabs and a lot of the same links twice. Sentinel Feed pulls them on a 15-minute cron, drops duplicate URLs, sorts each story into a topic, ranks them against each other, and puts the result behind one dashboard.
+Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, plus the threat research blogs from Google Mandiant, Unit 42, Group-IB, and CrowdStrike. Checking all eleven every morning means eleven tabs and a lot of the same links twice. Sentinel Feed pulls them on a 15-minute cron, drops duplicate URLs, sorts each story into a topic, ranks them against each other, and puts the result behind one dashboard.
 
 There are three ways to read it:
 
@@ -83,6 +83,10 @@ Radar labels scale down, map sectors stack, and the filter bars scroll sideways.
 | daily.dev | Top 25 most upvoted posts, GraphQL | Upvotes | None |
 | Techmeme | Latest stories, RSS | n/a | None |
 | InfoQ | Latest articles, RSS | n/a | None |
+| Google Mandiant | Latest 10 threat intelligence posts, RSS | n/a | None |
+| Unit 42 | Latest 10 threat research posts, RSS | n/a | None |
+| Group-IB | Latest 10 blog posts, RSS | n/a | None |
+| CrowdStrike | Latest 10 blog posts, RSS | n/a | None |
 
 None of these need an API key. They are fetched in parallel through `Promise.allSettled`, and each fetcher catches its own errors, so a source going down costs you that source and nothing else. The failure shows up as an `error` status on `/api/sources`.
 
@@ -90,7 +94,7 @@ Duplicate links get dropped twice over: once against what is already stored, and
 
 ## Ranking
 
-Raw scores do not compare across sources. 400 upvotes on Hacker News and 40 reactions on Dev.to are both near the top of their own source, and Techmeme and InfoQ carry no score at all, so sorting on the raw number would pin every RSS story to the bottom permanently.
+Raw scores do not compare across sources. 400 upvotes on Hacker News and 40 reactions on Dev.to are both near the top of their own source, and the RSS sources (Techmeme, InfoQ, and the four threat research blogs) carry no score at all, so sorting on the raw number would pin every RSS story to the bottom permanently.
 
 So ordering uses a rank blended half from the story's score percentile *within its own source* and half from an AI-assigned importance weight. Score-less sources compete on importance alone; if the AI is off, rank falls back to the percentile. The number printed on a card is still the raw source score, because "412 points" means something and "0.83" does not.
 
@@ -152,7 +156,7 @@ Fill in `.env.local` (or set these in the Vercel dashboard for production):
 |----------|----------|--------------|
 | `BLOB_READ_WRITE_TOKEN` | Yes | Vercel Blob storage token |
 | `CRON_SECRET` | Yes | Bearer token the cron routes check before doing anything |
-| `ANTHROPIC_API_KEY` | No | Turns on AI summaries, topics, importance, and relevance filtering |
+| `ANTHROPIC_API_KEY` | No | Turns on AI summaries, topics, importance, and relevance filtering. Server-side only: mark it Sensitive in Vercel and never give it a `NEXT_PUBLIC_` prefix |
 | `ENABLE_AI_ENRICHMENT` | No | Set to `false` to skip the model entirely. Defaults to on |
 
 Then:
@@ -218,6 +222,10 @@ sentinel-feed/
 │       │   ├── dailydev.ts         # GraphQL API
 │       │   ├── techmeme.ts         # RSS
 │       │   ├── infoq.ts            # RSS
+│       │   ├── mandiant.ts         # RSS
+│       │   ├── unit42.ts           # RSS
+│       │   ├── group-ib.ts         # RSS
+│       │   ├── crowdstrike.ts      # RSS
 │       │   ├── rss.ts              # Shared RSS/Atom parser
 │       │   └── create-story.ts     # Story builder with defaults
 │       ├── ai.ts                   # Concurrent batched enrichment: relevance, summary, topic, importance

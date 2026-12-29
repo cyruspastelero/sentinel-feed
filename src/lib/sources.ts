@@ -16,6 +16,10 @@ const SOURCE_CONFIGS: readonly SourceConfig[] = [
   { id: 'dailydev', name: 'daily.dev', badge: 'DD', badgeClass: 'badge-dd', scoreUnit: 'pts' },
   { id: 'techmeme', name: 'Techmeme', badge: 'TM', badgeClass: 'badge-tm', scoreUnit: 'pts' },
   { id: 'infoq', name: 'InfoQ', badge: 'IQ', badgeClass: 'badge-iq', scoreUnit: 'pts' },
+  { id: 'mandiant', name: 'Google Mandiant', badge: 'MN', badgeClass: 'badge-mn', scoreUnit: 'pts' },
+  { id: 'unit42', name: 'Unit 42', badge: 'U42', badgeClass: 'badge-u42', scoreUnit: 'pts' },
+  { id: 'group-ib', name: 'Group-IB', badge: 'GIB', badgeClass: 'badge-gib', scoreUnit: 'pts' },
+  { id: 'crowdstrike', name: 'CrowdStrike', badge: 'CS', badgeClass: 'badge-cs', scoreUnit: 'pts' },
 ] as const;
 
 const SOURCE_MAP = new Map<string, SourceConfig>(

@@ -1,4 +1,4 @@
-import { HOUR_MS, DAY_MS } from './config';
+import { HOUR_MS, DAY_MS, RETENTION_DAYS, ROLLING_DAY_BLOBS } from './config';
 
 export type TimeRange = '6h' | '12h' | '24h' | '7d';
 
@@ -11,7 +11,7 @@ export const TIME_RANGES: readonly { id: TimeRange; label: string }[] = [
 
 /** How many days of stored feed a range needs (the API reads per-day blobs). */
 export function timeRangeToDays(range: TimeRange): number {
-  return range === '7d' ? 7 : 1;
+  return range === '7d' ? RETENTION_DAYS : ROLLING_DAY_BLOBS;
 }
 
 export function timeRangeToMs(range: TimeRange): number {

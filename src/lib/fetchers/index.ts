@@ -7,6 +7,10 @@ import { fetchDevto } from './devto';
 import { fetchDailyDev } from './dailydev';
 import { fetchTechmeme } from './techmeme';
 import { fetchInfoQ } from './infoq';
+import { fetchMandiant } from './mandiant';
+import { fetchUnit42 } from './unit42';
+import { fetchGroupIb } from './group-ib';
+import { fetchCrowdStrike } from './crowdstrike';
 
 export async function fetchAllSources(
   existingUrls: ReadonlySet<string>
@@ -19,6 +23,10 @@ export async function fetchAllSources(
     { source: 'dailydev' as const, fn: fetchDailyDev },
     { source: 'techmeme' as const, fn: fetchTechmeme },
     { source: 'infoq' as const, fn: fetchInfoQ },
+    { source: 'mandiant' as const, fn: fetchMandiant },
+    { source: 'unit42' as const, fn: fetchUnit42 },
+    { source: 'group-ib' as const, fn: fetchGroupIb },
+    { source: 'crowdstrike' as const, fn: fetchCrowdStrike },
   ];
 
   const results = await Promise.allSettled(

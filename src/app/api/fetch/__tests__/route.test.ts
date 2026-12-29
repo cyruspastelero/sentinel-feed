@@ -14,19 +14,22 @@ vi.mock('@/lib/fetchers', async () => {
 });
 vi.mock('@/lib/ai', () => ({
   enrichStories: vi.fn(),
+  isEnrichmentEnabled: vi.fn(() => true),
 }));
 vi.mock('@/lib/storage', () => ({
-  readTodayStories: vi.fn(),
+  readTodayStoriesForWrite: vi.fn(),
+  readPreviousStories: vi.fn(async () => []),
   writeTodayStories: vi.fn(),
   readSourceHealth: vi.fn(),
   writeSourceHealth: vi.fn(),
 }));
 
 import { GET } from '../route';
-import { fetchAllSources } from '@/lib/fetchers';
-import { enrichStories } from '@/lib/ai';
+import { fetchAllSources, buildExistingUrlSet } from '@/lib/fetchers';
+import { enrichStories, isEnrichmentEnabled } from '@/lib/ai';
 import {
-  readTodayStories,
+  readTodayStoriesForWrite,
+  readPreviousStories,
   writeTodayStories,
   readSourceHealth,
   writeSourceHealth,
@@ -34,7 +37,10 @@ import {
 
 const mockFetchAll = vi.mocked(fetchAllSources);
 const mockEnrich = vi.mocked(enrichStories);
-const mockReadToday = vi.mocked(readTodayStories);
+const mockReadToday = vi.mocked(readTodayStoriesForWrite);
+const mockReadPrevious = vi.mocked(readPreviousStories);
+const mockEnabled = vi.mocked(isEnrichmentEnabled);
+const mockBuildUrlSet = vi.mocked(buildExistingUrlSet);
 const mockWriteToday = vi.mocked(writeTodayStories);
 const mockReadHealth = vi.mocked(readSourceHealth);
 const mockWriteHealth = vi.mocked(writeSourceHealth);
@@ -72,6 +78,8 @@ const emptyHealth: SourceHealth = { sources: {}, updatedAt: '2026-04-01T00:00:00
 describe('GET /api/fetch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockEnabled.mockReturnValue(true);
+    mockReadPrevious.mockResolvedValue([]);
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -124,7 +132,7 @@ describe('GET /api/fetch', () => {
     expect(health.sources.hackernews.lastFetchCount).toBe(1);
   });
 
-  it('drops AI-irrelevant stories from the persisted set', async () => {
+  it('stores AI-irrelevant stories so later runs do not analyze them again', async () => {
     const a = makeStory({ id: 'hn-a', url: 'https://example.com/a' });
     const b = makeStory({ id: 'hn-b', url: 'https://example.com/b' });
 
@@ -143,8 +151,75 @@ describe('GET /api/fetch', () => {
 
     expect(body.fetched).toBe(2);
     expect(body.relevant).toBe(1);
+    expect(body.total).toBe(1);
     const written = mockWriteToday.mock.calls[0][0] as Story[];
-    expect(written.map((s) => s.id)).toEqual(['hn-a']);
+    expect(written.map((s) => [s.id, s.relevant])).toEqual([
+      ['hn-a', true],
+      ['hn-b', false],
+    ]);
+  });
+
+  it('retries stored stories that an earlier failed batch left unenriched', async () => {
+    const bare = makeStory({ id: 'hn-bare', url: 'https://example.com/bare' });
+    const done = makeStory({ id: 'hn-done', url: 'https://example.com/done', topic: 'dev' });
+    const rejected = makeStory({ id: 'hn-no', url: 'https://example.com/no', relevant: false });
+    const fresh = makeStory({ id: 'hn-new', url: 'https://example.com/new' });
+
+    mockReadToday.mockResolvedValueOnce([bare, done, rejected]);
+    mockFetchAll.mockResolvedValueOnce([
+      { source: 'hackernews', stories: [fresh], error: null },
+    ]);
+    mockEnrich.mockImplementationOnce(async (stories) =>
+      stories.map((s) => ({ ...s, topic: 'ai', summary: 'now enriched' }))
+    );
+    mockReadHealth.mockResolvedValueOnce(emptyHealth);
+
+    const res = await GET(request('Bearer top-secret'));
+    const body = await res.json();
+
+    // New story first, then only the bare one: enriched and rejected are left alone.
+    expect(mockEnrich.mock.calls[0][0].map((s) => s.id)).toEqual(['hn-new', 'hn-bare']);
+    expect(body.fetched).toBe(1);
+    expect(body.retried).toBe(1);
+    const written = mockWriteToday.mock.calls[0][0] as Story[];
+    expect(written.map((s) => [s.id, s.topic])).toEqual([
+      ['hn-bare', 'ai'],
+      ['hn-done', 'dev'],
+      ['hn-no', null],
+      ['hn-new', 'ai'],
+    ]);
+  });
+
+  it('does not retry unenriched stories when enrichment is off', async () => {
+    mockEnabled.mockReturnValue(false);
+    const bare = makeStory({ id: 'hn-bare', url: 'https://example.com/bare' });
+
+    mockReadToday.mockResolvedValueOnce([bare]);
+    mockFetchAll.mockResolvedValueOnce([]);
+    mockEnrich.mockImplementationOnce(async (stories) => [...stories]);
+    mockReadHealth.mockResolvedValueOnce(emptyHealth);
+
+    await GET(request('Bearer top-secret'));
+
+    expect(mockEnrich.mock.calls[0][0]).toEqual([]);
+  });
+
+  it("dedups against earlier days so a story still on a feed is not ingested again", async () => {
+    const today = makeStory({ id: 'hn-t', url: 'https://example.com/today', topic: 'dev' });
+    const old = makeStory({ id: 'hn-old', url: 'https://example.com/earlier', topic: 'dev' });
+
+    mockReadToday.mockResolvedValueOnce([today]);
+    mockReadPrevious.mockResolvedValueOnce([old]);
+    mockFetchAll.mockResolvedValueOnce([]);
+    mockEnrich.mockResolvedValueOnce([]);
+    mockReadHealth.mockResolvedValueOnce(emptyHealth);
+
+    await GET(request('Bearer top-secret'));
+
+    expect(mockBuildUrlSet.mock.calls[0][0].map((s) => s.id)).toEqual(['hn-t', 'hn-old']);
+    // Earlier stories inform dedup only; they are not copied into today.
+    const written = mockWriteToday.mock.calls[0][0] as Story[];
+    expect(written.map((s) => s.id)).toEqual(['hn-t']);
   });
 
   it('collapses the same URL surfaced by two sources before persisting', async () => {
@@ -178,5 +253,9 @@ describe('GET /api/fetch', () => {
 
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'Internal server error' });
+    // A failed read must never be followed by a write: that would replace the
+    // whole day with one cycle's worth of stories.
+    expect(mockWriteToday).not.toHaveBeenCalled();
+    expect(mockEnrich).not.toHaveBeenCalled();
   });
 });

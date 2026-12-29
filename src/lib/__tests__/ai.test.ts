@@ -7,9 +7,14 @@ vi.mock('ai', () => ({
   generateText: vi.fn(),
   Output: { array: vi.fn((config) => config) },
 }));
+// No network: the provider factory just hands back a tagged model handle.
+vi.mock('@ai-sdk/anthropic', () => ({
+  createAnthropic: vi.fn(() => (modelId: string) => ({ modelId })),
+}));
 
-import { enrichStories } from '../ai';
+import { enrichStories, isEnrichmentEnabled } from '../ai';
 import { generateText } from 'ai';
+import { createAnthropic } from '@ai-sdk/anthropic';
 
 const mockGenerateText = vi.mocked(generateText);
 
@@ -33,25 +38,102 @@ function makeStory(overrides: Partial<Story> = {}): Story {
   };
 }
 
-/** Build a resolved generateText result with structured `output`. */
+/** Build a resolved generateText result with structured `output`. Each result
+ *  echoes its 1-based position as `index` unless the test sets one. */
 function aiOutput(
   results: Array<{
+    index?: number;
     relevant: boolean;
     summary: string | null;
     topic?: string;
     importance?: number;
   }>
 ) {
-  return { output: results } as never;
+  return {
+    output: results.map((r, i) => ({ index: i + 1, ...r })),
+  } as never;
 }
 
 describe('enrichStories', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.ANTHROPIC_API_KEY = 'test-key';
   });
 
   afterEach(() => {
     delete process.env.ENABLE_AI_ENRICHMENT;
+    delete process.env.ANTHROPIC_API_KEY;
+  });
+
+  it('makes no model call and returns stories untouched when no API key is set', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+
+    const stories = [makeStory()];
+    const result = await enrichStories(stories);
+
+    expect(isEnrichmentEnabled()).toBe(false);
+    expect(mockGenerateText).not.toHaveBeenCalled();
+    expect(result).toEqual(stories);
+  });
+
+  it('calls Anthropic directly with the server-side key', async () => {
+    mockGenerateText.mockResolvedValueOnce(
+      aiOutput([{ relevant: true, summary: 'ok', topic: 'dev', importance: 40 }])
+    );
+
+    await enrichStories([makeStory()]);
+
+    expect(vi.mocked(createAnthropic)).toHaveBeenCalledWith({ apiKey: 'test-key' });
+    const call = mockGenerateText.mock.calls[0][0] as { model: { modelId: string } };
+    expect(call.model.modelId).toMatch(/^claude-haiku/);
+  });
+
+  it('joins results on the echoed index, not on array position', async () => {
+    mockGenerateText.mockResolvedValueOnce(
+      aiOutput([
+        { index: 2, relevant: true, summary: 'Second', topic: 'ai', importance: 80 },
+        { index: 1, relevant: true, summary: 'First', topic: 'dev', importance: 20 },
+      ])
+    );
+
+    const result = await enrichStories([
+      makeStory({ id: 'hn-1' }),
+      makeStory({ id: 'hn-2' }),
+    ]);
+
+    expect(result.map((s) => s.summary)).toEqual(['First', 'Second']);
+    expect(result.map((s) => s.topic)).toEqual(['dev', 'ai']);
+  });
+
+  it('trusts neither result when two claim the same index', async () => {
+    mockGenerateText.mockResolvedValueOnce(
+      aiOutput([
+        { index: 1, relevant: true, summary: 'A', topic: 'ai', importance: 99 },
+        { index: 1, relevant: false, summary: null, topic: 'general', importance: 0 },
+      ])
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const result = await enrichStories([makeStory({ id: 'hn-1' }), makeStory({ id: 'hn-2' })]);
+
+    expect(result.map((s) => s.topic)).toEqual([null, null]);
+    expect(result.every((s) => s.relevant)).toBe(true);
+    warn.mockRestore();
+  });
+
+  it('gives the model the source name and tags as context', async () => {
+    mockGenerateText.mockResolvedValueOnce(
+      aiOutput([{ relevant: true, summary: 'ok', topic: 'security', importance: 80 }])
+    );
+
+    await enrichStories([
+      makeStory({ source: 'lobsters', tags: ['netsec', 'rust'] }),
+    ]);
+
+    const call = mockGenerateText.mock.calls[0][0] as { prompt: string };
+    const sent = JSON.parse(call.prompt.split('\n')[1]);
+    expect(sent.source).toBe('Lobsters');
+    expect(sent.tags).toEqual(['netsec', 'rust']);
   });
 
   it('returns empty array for empty input', async () => {
@@ -84,7 +166,7 @@ describe('enrichStories', () => {
     expect(result[0].summary).toBe('New Rust compiler built fast');
   });
 
-  it('handles multiple stories, mapping results positionally', async () => {
+  it('handles multiple stories in one call', async () => {
     mockGenerateText.mockResolvedValueOnce(
       aiOutput([
         { relevant: true, summary: 'Summary 1' },
@@ -121,18 +203,21 @@ describe('enrichStories', () => {
     expect(result[0].relevant).toBe(true);
   });
 
-  it('falls back to neutral defaults on a count mismatch', async () => {
+  it('enriches the stories it got results for and leaves the rest bare', async () => {
     mockGenerateText.mockResolvedValueOnce(
       aiOutput([{ relevant: true, summary: 'Only one' }])
     );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const stories = [makeStory({ id: 'hn-1' }), makeStory({ id: 'hn-2' })];
     const result = await enrichStories(stories);
 
     expect(result).toHaveLength(2);
-    expect(result[0].relevant).toBe(true);
-    expect(result[0].summary).toBeNull();
+    expect(result[0].summary).toBe('Only one');
+    expect(result[1].relevant).toBe(true);
     expect(result[1].summary).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('matched 1'));
+    warn.mockRestore();
   });
 
   it('truncates long summaries to 120 chars', async () => {
@@ -143,6 +228,19 @@ describe('enrichStories', () => {
 
     const result = await enrichStories([makeStory()]);
     expect(result[0].summary).toHaveLength(120);
+  });
+
+  it('cuts an over-long summary at a word boundary and marks the cut', async () => {
+    const longSummary = `${'word '.repeat(30)}tail`;
+    mockGenerateText.mockResolvedValueOnce(
+      aiOutput([{ relevant: true, summary: longSummary }])
+    );
+
+    const result = await enrichStories([makeStory()]);
+    const summary = result[0].summary ?? '';
+
+    expect(summary.length).toBeLessThanOrEqual(120);
+    expect(summary.endsWith('word\u2026')).toBe(true);
   });
 
   it('analyzes every story by splitting into batches of 50', async () => {
@@ -230,7 +328,7 @@ describe('enrichStories', () => {
     warn.mockRestore();
   });
 
-  it('leaves topic and importance null on a count mismatch', async () => {
+  it('leaves topic and importance null for a story the model skipped', async () => {
     mockGenerateText.mockResolvedValueOnce(
       aiOutput([{ relevant: true, summary: 'Only one', topic: 'dev', importance: 50 }])
     );
@@ -238,7 +336,8 @@ describe('enrichStories', () => {
 
     const result = await enrichStories([makeStory({ id: 'hn-1' }), makeStory({ id: 'hn-2' })]);
 
-    expect(result[0].topic).toBeNull();
+    expect(result[0].topic).toBe('dev');
+    expect(result[1].topic).toBeNull();
     expect(result[1].importance).toBeNull();
     warn.mockRestore();
   });

@@ -18,12 +18,30 @@ export const ACCENT_GREEN = '#34d399';
 /** Per-request budget for every outbound fetcher call, via AbortSignal.timeout. */
 export const FETCHER_TIMEOUT_MS = 10_000;
 
+/** Stored length of an RSS description. It only feeds the story tooltip and the
+ *  enrichment prompt, so a couple of sentences is enough. */
+export const RSS_DESCRIPTION_MAX_LENGTH = 200;
+
+/** Items taken per cycle from each threat-intelligence blog. They post a few
+ *  times a week, so anything deeper in the feed is already stored or is stale
+ *  (Group-IB serves its whole archive, 370+ items). */
+export const THREAT_INTEL_FEED_LIMIT = 10;
+
 /** Client poll interval. Matches the s-maxage on the read routes, so most polls
  *  are served by the CDN rather than the origin. */
 export const REFRESH_INTERVAL_MS = 60_000;
 
 export const HOUR_MS = 60 * 60 * 1000;
 export const DAY_MS = 24 * HOUR_MS;
+
+/** Ceiling on how many stored-but-unenriched stories one cron run retries, so a
+ *  model outage is repaired over a few cycles rather than in one large call. */
+export const ENRICHMENT_RETRY_LIMIT = 50;
+
+/** Days of blobs a rolling window of up to 24h needs. Blobs are keyed by UTC
+ *  day, so "the last 24 hours" always straddles two of them; reading only
+ *  today's left the feed nearly empty just after 00:00 UTC. */
+export const ROLLING_DAY_BLOBS = 2;
 
 /** How far back cleanup keeps daily blobs, and the ceiling on ?days=. */
 export const RETENTION_DAYS = 7;

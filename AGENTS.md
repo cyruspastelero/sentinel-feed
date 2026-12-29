@@ -1,8 +1,8 @@
 # Sentinel Feed
 
-Seven developer news sources fetched on a cron, deduplicated, enriched by one
-batched Haiku call, stored as daily JSON blobs, and read back by a Next.js
-dashboard. There is no server process and no database.
+Eleven developer and security news sources fetched on a cron, deduplicated,
+enriched by one batched Haiku call, stored as daily JSON blobs, and read back
+by a Next.js dashboard. There is no server process and no database.
 
 Read `docs/ARCHITECTURE.md` before changing anything in `src/lib/` or
 `src/app/api/`. `docs/BRANDING.md` covers the design tokens and the reasoning

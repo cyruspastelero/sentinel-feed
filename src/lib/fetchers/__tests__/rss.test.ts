@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fetchRssFeed } from '../rss';
+import { RSS_DESCRIPTION_MAX_LENGTH } from '../../config';
 
 const RSS_SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -143,5 +144,109 @@ describe('fetchRssFeed', () => {
     });
 
     expect(stories[0].score).toBeNull();
+  });
+
+  describe('publication dates', () => {
+    async function publishedAtFor(pubDate: string): Promise<string | null> {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          `<rss><channel><item><title>T</title><link>https://example.com/t</link><pubDate>${pubDate}</pubDate></item></channel></rss>`,
+      }));
+      const [story] = await fetchRssFeed({
+        sourceId: 'techmeme',
+        url: 'https://example.com/feed.xml',
+      });
+      return story.publishedAt;
+    }
+
+    it('parses the CrowdStrike format, month first with a numeric offset', async () => {
+      expect(await publishedAtFor('Dec 04, 2026 00:00:00-0600')).toBe(
+        '2026-12-04T06:00:00.000Z'
+      );
+    });
+
+    it('reads a date with no timezone as UTC, not as the server local time', async () => {
+      expect(await publishedAtFor('Thu, 03 Dec 2026 12:35:29')).toBe(
+        '2026-12-03T12:35:29.000Z'
+      );
+    });
+
+    it('reads an ISO date with no timezone as UTC too', async () => {
+      expect(await publishedAtFor('2026-12-03T12:35:29')).toBe(
+        '2026-12-03T12:35:29.000Z'
+      );
+    });
+
+    it('returns null for a date it cannot parse', async () => {
+      expect(await publishedAtFor('sometime last week')).toBeNull();
+    });
+  });
+
+  describe('descriptions', () => {
+    async function descriptionFor(descriptionXml: string): Promise<string | null> {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          `<rss><channel><item><title>T</title><link>https://example.com/t</link>${descriptionXml}</item></channel></rss>`,
+      }));
+      const [story] = await fetchRssFeed({
+        sourceId: 'techmeme',
+        url: 'https://example.com/feed.xml',
+      });
+      return story.description;
+    }
+
+    it('strips tags from a CDATA description and collapses whitespace', async () => {
+      expect(
+        await descriptionFor(
+          '<description><![CDATA[<p>First   line.</p>\n<p>Second <a href="https://example.com">line</a>.</p>]]></description>'
+        )
+      ).toBe('First line. Second line.');
+    });
+
+    it('strips tags from an entity-escaped description and decodes entities', async () => {
+      expect(
+        await descriptionFor(
+          '<description>&lt;div&gt;&lt;p&gt;Tom &amp;amp; Jerry&lt;/p&gt;&lt;hr/&gt;&lt;h3&gt;Intro&lt;/h3&gt;&lt;/div&gt;</description>'
+        )
+      ).toBe('Tom & Jerry Intro');
+    });
+
+    it('never stores script or style contents', async () => {
+      expect(
+        await descriptionFor(
+          '<description><![CDATA[<style>p{color:red}</style><script>alert(1)</script><p>Body</p>]]></description>'
+        )
+      ).toBe('Body');
+    });
+
+    it('drops the WordPress "appeared first on" footer', async () => {
+      expect(
+        await descriptionFor(
+          '<description><![CDATA[<p>Summary.</p><p>The post <a href="https://example.com/t">T</a> appeared first on <a href="https://example.com">Example</a>.</p>]]></description>'
+        )
+      ).toBe('Summary.');
+    });
+
+    it('cuts the plain text, not the markup, at the length cap', async () => {
+      const text = 'word '.repeat(100);
+      const description = await descriptionFor(
+        `<description><![CDATA[<div class="a-very-long-wrapper-class-name"><p>${text}</p></div>]]></description>`
+      );
+      expect(description).toHaveLength(RSS_DESCRIPTION_MAX_LENGTH);
+      expect(description?.startsWith('word word')).toBe(true);
+    });
+
+    it('leaves a plain-text description with a bare < untouched', async () => {
+      expect(
+        await descriptionFor('<description>Latency p99 &lt; 5 ms &amp; falling</description>')
+      ).toBe('Latency p99 < 5 ms & falling');
+    });
+
+    it('is null when the description is missing or only markup', async () => {
+      expect(await descriptionFor('')).toBeNull();
+      expect(await descriptionFor('<description><![CDATA[<p> </p>]]></description>')).toBeNull();
+    });
   });
 });

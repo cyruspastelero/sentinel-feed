@@ -66,6 +66,12 @@ Each source gets its own badge color, mostly its real brand color where one exis
 | daily.dev | `.badge-dd` | `#ce3df3` |
 | Techmeme | `.badge-tm` | `#2d8c3c` |
 | InfoQ | `.badge-iq` | `#007dc3` |
+| Google Mandiant | `.badge-mn` | `#14b8a6` on black |
+| Unit 42 | `.badge-u42` | `#facc15` on black |
+| Group-IB | `.badge-gib` | `#e2e8f0` on black |
+| CrowdStrike | `.badge-cs` | `#ff2b2b` on black |
+
+The four threat research badges do not all follow brand color. Palo Alto orange would sit on top of Hacker News and Group-IB blue on top of InfoQ, so those were picked to stay apart from the badges already in the row. CrowdStrike keeps its red, brighter than the Lobsters maroon and with black text so the two do not read alike.
 
 Adding a source means adding a rule here as well as a `SourceConfig` entry. There is no fallback badge color beyond a plain `bg-info`.
 

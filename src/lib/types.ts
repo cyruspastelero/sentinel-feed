@@ -5,7 +5,11 @@ export type SourceId =
   | 'devto'
   | 'dailydev'
   | 'techmeme'
-  | 'infoq';
+  | 'infoq'
+  | 'mandiant'
+  | 'unit42'
+  | 'group-ib'
+  | 'crowdstrike';
 
 export interface Story {
   readonly id: string;

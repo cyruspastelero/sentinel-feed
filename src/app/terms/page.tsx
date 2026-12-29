@@ -21,7 +21,7 @@ export default function TermsPage() {
         <p>
           Sentinel Feed is a free, open-source tech news aggregator that collects publicly
           available content from third-party sources (Hacker News, GitHub, Lobsters, Dev.to,
-          daily.dev, Techmeme, InfoQ), categorizes it by topic, and optionally enriches it
+          daily.dev, Techmeme, InfoQ, Google Mandiant, Unit 42, Group-IB, CrowdStrike), categorizes it by topic, and optionally enriches it
           with AI-generated summaries.
         </p>
         <p className="mt-2">

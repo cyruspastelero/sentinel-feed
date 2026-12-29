@@ -17,21 +17,21 @@ Vercel Cron ──*/15 * * * *──> GET /api/fetch ──┐
                             client polls /api/stories + /api/sources every 60s
 ```
 
-The seven upstream sources are all public and unauthenticated: Hacker News (Firebase REST), GitHub Trending (HTML, parsed with cheerio), Lobsters (JSON), Dev.to (Forem REST), daily.dev (GraphQL), Techmeme and InfoQ (RSS).
+The eleven upstream sources are all public and unauthenticated: Hacker News (Firebase REST), GitHub Trending (HTML, parsed with cheerio), Lobsters (JSON), Dev.to (Forem REST), daily.dev (GraphQL), and six RSS feeds: Techmeme, InfoQ, Google Mandiant, Unit 42, Group-IB, and CrowdStrike.
 
 ## The fetch cycle
 
 `GET /api/fetch` runs every 15 minutes with `maxDuration = 60`.
 
 1. `verifyCronAuth` checks the `Authorization: Bearer $CRON_SECRET` header and returns a 401 response object if it does not match. Everything below is skipped on failure.
-2. Read today's blob and build a `Set` of normalized URLs from it.
-3. `fetchAllSources` runs all seven fetchers concurrently under `Promise.allSettled`. Each fetcher is also individually wrapped in try/catch, so a thrown error becomes `{ source, stories: [], error: message }` instead of taking down the cycle. Every fetcher passes `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` to `fetch`, currently 10 seconds.
+2. Read today's blob and the six days before it, and build a `Set` of normalized URLs from all of them. The earlier days are there because feeds keep listing old posts: without them the first run after 00:00 UTC re-ingests every story still on a front page, and a slow blog's posts come back every other day. Today's read is strict. Only a blob that does not exist yet counts as empty; any other failure aborts the run before anything is written.
+3. `fetchAllSources` runs all eleven fetchers concurrently under `Promise.allSettled`. Each fetcher is also individually wrapped in try/catch, so a thrown error becomes `{ source, stories: [], error: message }` instead of taking down the cycle. Every fetcher passes `AbortSignal.timeout(FETCHER_TIMEOUT_MS)` to `fetch`, currently 10 seconds.
 4. Each fetcher's results are filtered against the existing URL set, then `dedupeStoriesByUrl` collapses the combined list. Both passes are needed: the first catches a story already stored from an earlier cycle, the second catches the same link arriving from HN and Lobsters in the same run.
-5. `enrichStories` splits everything into concurrent batches of 50 and asks Claude Haiku for a relevance boolean, a one-line summary, a topic, and an importance weight per story. The batch size bounds prompt length, not total spend; every story gets analyzed.
-6. Anything marked `relevant: false` is dropped. The rest is appended to today's blob.
+5. `enrichStories` splits everything into concurrent batches of 50 and asks Claude Haiku (called directly at Anthropic with `ANTHROPIC_API_KEY`) for a relevance boolean, a one-line summary, a topic, and an importance weight per story. The batch size bounds prompt length, not total spend; every story gets analyzed. Up to `ENRICHMENT_RETRY_LIMIT` stored stories that an earlier failed batch left without a topic ride along in the same call, so an outage heals over the next few cycles.
+6. Everything is appended to today's blob, including stories marked `relevant: false`. The public reads (`readStoriesForDays`) hide those. They are kept so the next cycle's dedup recognizes them; dropping them meant fetching and paying to analyze the same rejected story every 15 minutes for as long as it sat on a front page.
 7. Per-source health goes to `meta/sources.json`: last fetch time, count, status, error message, running total for the day.
 
-Two properties fall out of this ordering that are worth keeping. Dedup runs before enrichment, so a story is never paid for twice. And AI failure is not fatal: a batch that throws returns its own stories untouched, so a Gateway blip costs summaries on part of one cycle rather than the whole run.
+Two properties fall out of this ordering that are worth keeping. Dedup runs before enrichment, so a story is never paid for twice. And AI failure is not fatal: a batch that throws returns its own stories untouched, so a model API blip costs summaries on part of one cycle rather than the whole run, and the next cycle retries them.
 
 ## Render
 
@@ -77,7 +77,8 @@ Writes use `addRandomSuffix: false` and `allowOverwrite: true` so the path stays
 ```typescript
 type SourceId =
   | 'hackernews' | 'github-trending' | 'lobsters'
-  | 'devto' | 'dailydev' | 'techmeme' | 'infoq';
+  | 'devto' | 'dailydev' | 'techmeme' | 'infoq'
+  | 'mandiant' | 'unit42' | 'group-ib' | 'crowdstrike';
 
 interface Story {
   readonly id: string;              // 'hn-12345', 'lo-abc123'
@@ -123,7 +124,7 @@ Input validation on `/api/stories` is deliberately narrow. `source` is checked a
 
 ## Ranking
 
-Raw source scores are not comparable. An HN story with 400 upvotes and a Dev.to post with 40 reactions are both near the top of their respective sources, and Techmeme and InfoQ have no score at all, so sorting on the raw number pins every RSS story to the bottom forever.
+Raw source scores are not comparable. An HN story with 400 upvotes and a Dev.to post with 40 reactions are both near the top of their respective sources, and the six RSS sources have no score at all, so sorting on the raw number pins every RSS story to the bottom forever.
 
 `ranking.ts` fixes that with a rank in `[0, 1]`, blended 50/50 from two parts: the story's score percentile *within its own source*, and the AI-assigned importance. Percentile-within-source is what makes upvotes and reactions comparable; importance is what lets score-less sources compete. Ties use the midrank, so an all-tied group does not collapse to zero.
 
@@ -141,13 +142,15 @@ Topic assignment has two layers; the critical-alert pass has none, and neither c
 
 ## What the AI does and does not do
 
-It does four things, all in a single batched call per cycle: decide whether a story is relevant to software engineers, write a one-line reason it matters capped at 120 characters, pick one of the six topic sectors, and assign a 0-100 importance weight. `temperature: 0`, structured output validated by a zod schema through `Output.array`.
+It does four things, all in a single batched call per cycle: decide whether a story is relevant to software engineers, write a one-line reason it matters capped at 120 characters, pick one of the six topic sectors, and assign a 0-100 importance weight. Structured output validated by a zod schema through `Output.array`.
 
-Each story is serialized into the prompt as its own isolated JSON object, one per line, so a title or description cannot break out of its string and steer the model's read of another story.
+Each story is serialized into the prompt as its own isolated JSON object (index, source name, title, description, tags), one per line, so a title or description cannot break out of its string and steer the model's read of another story.
 
 It does not fetch or summarize article bodies, generate embeddings, do multi-turn reasoning, or touch images.
 
-The output length is checked against the input length. If the model returns a different number of results, that batch falls back to neutral defaults (`relevant: true`, no summary) rather than risking a misaligned zip that would attach the wrong summary to the wrong story. Keeping an unsummarized story is cheap; mislabeling one is not.
+The model echoes each story's `index`, and results are joined on that index, never on array position. A dropped, extra, or reordered result then affects only its own story. A story with no matching result, or with two results claiming its index, stays unenriched (`relevant: true`, no summary) and is retried next cycle. Keeping an unsummarized story is cheap; mislabeling one is not.
+
+The key lives only in the server environment. `src/lib/ai.ts` is imported by the cron route and nothing else, the variable has no `NEXT_PUBLIC_` prefix, and the cron route answers with counts only. With no key set, no call is made at all.
 
 Both fallback paths fail open, letting unfiltered stories through, which is the right direction for a news feed but does mean a persistent AI outage shows up as a noisier feed rather than an empty one. That is why the batch failure logs a warning.
 
@@ -169,7 +172,11 @@ The app has no users, no auth, no forms, and no writes from the browser. That re
 |---|---|---|
 | One source is down or times out | That source contributes nothing this cycle | `Promise.allSettled` plus a per-fetcher catch, status flips to `error` with the message on `/api/sources` |
 | GitHub changes its trending markup | Cheerio selectors return nothing | Fetcher throws or returns empty, same handling as above, visible in source health |
-| AI Gateway errors | No summaries for the affected batch | `enrichBatch` catches per batch and passes its stories through with `relevant: true`, logging a warning since those skip the filter |
+| Anthropic API errors | No summaries for the affected batch | `enrichBatch` catches per batch and passes its stories through with `relevant: true`, logging a warning since those skip the filter. Later cycles retry them |
 | Blob write fails | This cycle's stories are lost | Next cycle re-fetches, nothing is half-written since each write is a whole-file replace |
-| Blob read fails | Empty feed | Every read path returns `[]` or a default health object rather than throwing |
+| Blob read fails on a public page or API | Empty feed | The public read paths return `[]` or a default health object rather than throwing |
+| Blob read fails inside the cron | That cycle is skipped | `readTodayStoriesForWrite` throws on anything but "not found", so the cron returns 500 without overwriting the day |
+| The dashboard throws while rendering | Fallback UI with a retry button | `src/app/error.tsx` |
+| The root layout itself throws | Standalone fallback document | `src/app/global-error.tsx`. It replaces the layout, so every style in it is inline |
+| Unknown route | 404 page | `src/app/not-found.tsx` |
 | Cron does not fire | Feed goes stale | Last-fetch timestamp is on screen, so it is visible rather than silent |

@@ -1,6 +1,6 @@
 import { TacticalMap } from '@/components/templates/tactical-map';
 import { readStoriesForDays, readSourceHealth } from '@/lib/storage';
-import { SITE_URL } from '@/lib/config';
+import { SITE_URL, ROLLING_DAY_BLOBS } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ function JsonLd() {
     name: 'Sentinel Feed',
     url: siteUrl,
     description:
-      'Seven developer news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, and InfoQ, deduplicated and sorted by topic every 15 minutes.',
+      'Eleven developer and security news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, deduplicated and sorted by topic every 15 minutes.',
     applicationCategory: 'NewsApplication',
     operatingSystem: 'Any',
     offers: {
@@ -33,7 +33,7 @@ function JsonLd() {
 
 export default async function Home() {
   const [stories, health] = await Promise.all([
-    readStoriesForDays(1),
+    readStoriesForDays(ROLLING_DAY_BLOBS),
     readSourceHealth(),
   ]);
 

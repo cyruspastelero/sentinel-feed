@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s | Sentinel Feed',
   },
   description:
-    'Seven developer news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, and InfoQ, deduplicated and sorted by topic every 15 minutes, with AI summaries and security alerts.',
+    'Eleven developer and security news sources on one radar. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, deduplicated and sorted by topic every 15 minutes, with AI summaries and security alerts.',
   keywords: [
     'tech news',
     'hacker news',
@@ -38,6 +38,11 @@ export const metadata: Metadata = {
     'daily.dev',
     'techmeme',
     'infoq',
+    'threat intelligence',
+    'mandiant',
+    'unit 42',
+    'group-ib',
+    'crowdstrike',
   ],
   authors: [{ name: 'Sentinel Feed' }],
   creator: 'Sentinel Feed',
@@ -52,7 +57,7 @@ export const metadata: Metadata = {
     siteName: 'Sentinel Feed',
     title: 'Sentinel Feed: Tech Intelligence Radar',
     description:
-      'Seven developer news sources on one radar, refreshed every 15 minutes. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, and InfoQ, deduplicated and summarized.',
+      'Eleven developer and security news sources on one radar, refreshed every 15 minutes. Hacker News, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, and threat research from Google Mandiant, Unit 42, Group-IB, and CrowdStrike, deduplicated and summarized.',
     images: [
       {
         url: '/og-image.png',
@@ -66,7 +71,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Sentinel Feed: Tech Intelligence Radar',
     description:
-      'Seven dev news sources on one radar: HN, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ. Deduplicated, ranked, summarized.',
+      'Eleven dev and security news sources on one radar: HN, GitHub Trending, Lobsters, Dev.to, daily.dev, Techmeme, InfoQ, Mandiant, Unit 42, Group-IB, CrowdStrike. Deduplicated, ranked, summarized.',
     images: ['/og-image.png'],
   },
   robots: {

@@ -7,9 +7,13 @@ describe('timeRangeToDays', () => {
     expect(timeRangeToDays('7d')).toBe(7);
   });
 
-  it.each(['6h', '12h', '24h'] as const)('maps %s to a single day', (range) => {
-    expect(timeRangeToDays(range)).toBe(1);
-  });
+  // Blobs are keyed by UTC day, so any window under a day can span two of them.
+  it.each(['6h', '12h', '24h'] as const)(
+    'maps %s to two day blobs so the window survives UTC midnight',
+    (range) => {
+      expect(timeRangeToDays(range)).toBe(2);
+    }
+  );
 });
 
 describe('timeRangeToMs', () => {

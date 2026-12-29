@@ -1,4 +1,4 @@
-import type { Story } from './types';
+import type { SourceId, Story } from './types';
 import { rankStories } from './ranking';
 
 export interface Topic {
@@ -17,6 +17,16 @@ export const TOPICS: readonly Topic[] = [
 ];
 
 const TOPIC_ID_SET = new Set(TOPICS.map((t) => t.id));
+
+// Vendor threat-research blogs. Their titles are often just a campaign or actor
+// name ("Patchwork Exposed"), which no keyword catches, so with AI off they
+// would land in general.
+const SECURITY_SOURCE_IDS: ReadonlySet<SourceId> = new Set<SourceId>([
+  'mandiant',
+  'unit42',
+  'group-ib',
+  'crowdstrike',
+]);
 
 export function categorizeTopic(story: Story): string {
   const text =
@@ -72,6 +82,8 @@ export function categorizeTopic(story: Story): string {
     'php',
   ];
   if (langTags.some((t) => story.tags.includes(t))) return 'dev';
+
+  if (SECURITY_SOURCE_IDS.has(story.source)) return 'security';
 
   return 'general';
 }

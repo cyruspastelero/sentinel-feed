@@ -5,7 +5,13 @@ import type { Story } from '@/lib/types';
 import { TOPICS, resolveTopic } from '@/lib/topics';
 import { formatScore } from '@/lib/sources';
 import { isCritical } from '@/lib/classification';
-import { DEFAULT_TOPIC_COLOR, CRITICAL_COLOR, API, DAY_MS } from '@/lib/config';
+import {
+  DEFAULT_TOPIC_COLOR,
+  CRITICAL_COLOR,
+  API,
+  DAY_MS,
+  ROLLING_DAY_BLOBS,
+} from '@/lib/config';
 import { relativeTime, isSafeUrl } from '@/lib/utils';
 import { Badge } from '../atoms/badge';
 import { TopicDot } from '../atoms/topic-dot';
@@ -59,7 +65,7 @@ export function EmbedView({ initialStories }: EmbedViewProps) {
     const interval = setInterval(async () => {
       setNow(Date.now());
       try {
-        const res = await fetch(API.stories(1));
+        const res = await fetch(API.stories(ROLLING_DAY_BLOBS));
         if (res.ok) {
           const data = await res.json();
           setStories(data.stories);

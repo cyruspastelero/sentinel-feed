@@ -15,6 +15,17 @@ describe('VALID_SOURCE_SET', () => {
     expect(VALID_SOURCE_SET.has('devto')).toBe(true);
   });
 
+  it('contains the threat-intelligence sources', () => {
+    expect(VALID_SOURCE_SET.has('mandiant')).toBe(true);
+    expect(VALID_SOURCE_SET.has('unit42')).toBe(true);
+    expect(VALID_SOURCE_SET.has('group-ib')).toBe(true);
+    expect(VALID_SOURCE_SET.has('crowdstrike')).toBe(true);
+  });
+
+  it('has eleven sources', () => {
+    expect(VALID_SOURCE_SET.size).toBe(11);
+  });
+
   it('rejects unknown source IDs', () => {
     expect(VALID_SOURCE_SET.has('reddit')).toBe(false);
     expect(VALID_SOURCE_SET.has('')).toBe(false);
@@ -32,6 +43,12 @@ describe('SOURCE_FILTER_OPTIONS', () => {
     expect(labels).toContain('GH');
     expect(labels).toContain('LO');
     expect(labels).toContain('DEV');
+  });
+
+  it('lists every source once after ALL, with a badge of at most three characters', () => {
+    const labels = SOURCE_FILTER_OPTIONS.slice(1).map((o) => o.label);
+    expect(labels).toEqual(['HN', 'GH', 'LO', 'DEV', 'DD', 'TM', 'IQ', 'MN', 'U42', 'GIB', 'CS']);
+    expect(labels.every((label) => label.length <= 3)).toBe(true);
   });
 });
 
@@ -57,6 +74,21 @@ describe('getSourceConfig', () => {
     expect(config.name).toBe('GitHub Trending');
     expect(config.badge).toBe('GH');
     expect(config.scoreUnit).toBe('★');
+  });
+});
+
+describe('threat-intelligence source configs', () => {
+  it.each([
+    ['mandiant', 'Google Mandiant', 'MN', 'badge-mn'],
+    ['unit42', 'Unit 42', 'U42', 'badge-u42'],
+    ['group-ib', 'Group-IB', 'GIB', 'badge-gib'],
+    ['crowdstrike', 'CrowdStrike', 'CS', 'badge-cs'],
+  ])('%s has its own name, badge and class', (id, name, badge, badgeClass) => {
+    const config = getSourceConfig(id);
+    expect(config.name).toBe(name);
+    expect(config.badge).toBe(badge);
+    expect(config.badgeClass).toBe(badgeClass);
+    expect(config.scoreUnit).toBe('pts');
   });
 });
 
